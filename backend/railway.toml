@@ -3,6 +3,6 @@ builder = "nixpacks"
 buildCommand = "npm run build"
 
 [deploy]
-startCommand = "npm run start:prod"
+startCommand = "npx prisma migrate deploy && node prisma/seed.js && npm run start:prod"
 restartPolicyType = "on-failure"
 restartPolicyMaxRetries = 10
