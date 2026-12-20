@@ -19,6 +19,7 @@ import { HealthModule } from './health/health.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { SlaModule } from './sla/sla.module';
 import { SettingsModule } from './settings/settings.module';
+import { SeedModule } from './seed/seed.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { SettingsModule } from './settings/settings.module';
     AssignmentsModule,
     SlaModule,
     SettingsModule,
+    SeedModule,
   ],
   providers: [
     {
