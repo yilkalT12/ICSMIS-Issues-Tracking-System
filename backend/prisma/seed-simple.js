@@ -8,8 +8,10 @@ async function main() {
 
   // Check if data already exists
   const existingRoles = await prisma.role.count();
-  if (existingRoles > 0) {
-    console.log('Database already seeded, skipping...');
+  const existingUsers = await prisma.user.count();
+  
+  if (existingRoles > 0 && existingUsers > 1) {
+    console.log('Database already seeded with users, skipping...');
     return;
   }
 
@@ -449,9 +451,65 @@ async function main() {
 
   console.log('Created admin user:', adminUser.email);
 
+  // Create test users for each role
+  const testUsers = [
+    {
+      email: 'pm@fcsc.com',
+      firstName: 'Project',
+      lastName: 'Manager',
+      roleId: projectManagerRole.id,
+    },
+    {
+      email: 'officer@fcsc.com',
+      firstName: 'Tracking',
+      lastName: 'Officer',
+      roleId: trackingOfficerRole.id,
+    },
+    {
+      email: 'developer@fcsc.com',
+      firstName: 'Developer',
+      lastName: 'Team',
+      roleId: developerTeamRole.id,
+    },
+    {
+      email: 'user@fcsc.com',
+      firstName: 'Institution',
+      lastName: 'User',
+      roleId: institutionUserRole.id,
+    },
+    {
+      email: 'head@fcsc.com',
+      firstName: 'Institution',
+      lastName: 'Head',
+      roleId: institutionHeadRole.id,
+    },
+  ];
+
+  for (const userData of testUsers) {
+    await prisma.user.upsert({
+      where: { email: userData.email },
+      update: {},
+      create: {
+        email: userData.email,
+        password: hashedPassword,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        institutionId: institution.id,
+        departmentId: department.id,
+        roleId: userData.roleId,
+      },
+    });
+    console.log('Created user:', userData.email);
+  }
+
   console.log('Database seed completed successfully!');
   console.log('\nDefault login credentials:');
   console.log('Admin: admin@fcsc.com / Admin@123');
+  console.log('Project Manager: pm@fcsc.com / Admin@123');
+  console.log('Tracking Officer: officer@fcsc.com / Admin@123');
+  console.log('Developer: developer@fcsc.com / Admin@123');
+  console.log('Institution User: user@fcsc.com / Admin@123');
+  console.log('Institution Head: head@fcsc.com / Admin@123');
 }
 
 main()
