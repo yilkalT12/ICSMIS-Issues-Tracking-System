@@ -10,9 +10,10 @@ async function main() {
   const existingRoles = await prisma.role.count();
   const existingUsers = await prisma.user.count();
   
-  if (existingRoles > 0 && existingUsers > 1) {
-    console.log('Database already seeded with users, skipping...');
-    return;
+  if (existingRoles === 0) {
+    console.log('Database not seeded, running full seed...');
+  } else {
+    console.log('Database already seeded, adding missing users...');
   }
 
   // Create roles
