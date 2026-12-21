@@ -67,7 +67,12 @@ export default function CreateUserPage() {
     setIsSubmitting(true);
 
     try {
-      await api.post('/users', formData);
+      const payload = {
+        ...formData,
+        institutionId: formData.institutionId || undefined,
+        departmentId: formData.departmentId || undefined,
+      };
+      await api.post('/users', payload);
       toast({
         title: 'Success',
         description: 'User created successfully',
