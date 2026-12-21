@@ -67,12 +67,12 @@ export class SeedService implements OnModuleInit {
 
   private async createRoles() {
     const rolesData = [
-      { name: 'SYSTEM_ADMIN', description: 'System Administrator' },
-      { name: 'PROJECT_MANAGER', description: 'Project Manager' },
-      { name: 'TRACKING_OFFICER', description: 'Tracking Officer' },
-      { name: 'CUSTOMER_TEAM', description: 'Customer Team Member' },
-      { name: 'COMMISSIONER', description: 'Commissioner' },
-      { name: 'ICSMIS_USER', description: 'ICSMIS User' },
+      { name: 'SYSTEM_ADMIN', description: 'System Administrator with full access' },
+      { name: 'PROJECT_MANAGER', description: 'Project Manager overseeing issue resolution' },
+      { name: 'TRACKING_OFFICER', description: 'Issues Track Officer managing issue workflow' },
+      { name: 'DEVELOPER_TEAM', description: 'Developer Team handling technical implementation' },
+      { name: 'INSTITUTION_USER', description: 'Institution User submitting and tracking issues' },
+      { name: 'INSTITUTION_HEAD', description: 'Institution Head / Authorized Representative' },
     ];
 
     const roles = [];
@@ -112,8 +112,14 @@ export class SeedService implements OnModuleInit {
   }
 
   private async assignPermissionsToRoles(roles: any[], permissions: any[]) {
-    // System Admin gets all permissions
     const systemAdminRole = roles.find(r => r.name === 'SYSTEM_ADMIN');
+    const projectManagerRole = roles.find(r => r.name === 'PROJECT_MANAGER');
+    const trackingOfficerRole = roles.find(r => r.name === 'TRACKING_OFFICER');
+    const developerTeamRole = roles.find(r => r.name === 'DEVELOPER_TEAM');
+    const institutionUserRole = roles.find(r => r.name === 'INSTITUTION_USER');
+    const institutionHeadRole = roles.find(r => r.name === 'INSTITUTION_HEAD');
+
+    // System Admin gets all permissions
     if (systemAdminRole) {
       for (const permission of permissions) {
         await this.prisma.rolePermission.upsert({
@@ -132,13 +138,10 @@ export class SeedService implements OnModuleInit {
       }
     }
 
-    // Project Manager gets most permissions
-    const projectManagerRole = roles.find(r => r.name === 'PROJECT_MANAGER');
+    // Project Manager permissions
     if (projectManagerRole) {
-      const pmPermissions = permissions.filter(p => 
-        ['create_issue', 'read_issue', 'update_issue', 'generate_reports', 'verify_issue'].includes(p.name)
-      );
-      for (const permission of pmPermissions) {
+      const pmPermissions = ['create_issue', 'read_issue', 'update_issue', 'generate_reports', 'verify_issue'];
+      for (const permission of permissions.filter(p => pmPermissions.includes(p.name))) {
         await this.prisma.rolePermission.upsert({
           where: {
             roleId_permissionId: {
@@ -155,23 +158,80 @@ export class SeedService implements OnModuleInit {
       }
     }
 
-    // Other roles get basic permissions
-    const otherRoles = roles.filter(r => !['SYSTEM_ADMIN', 'PROJECT_MANAGER'].includes(r.name));
-    for (const role of otherRoles) {
-      const basicPermissions = permissions.filter(p => 
-        ['create_issue', 'read_issue', 'update_issue'].includes(p.name)
-      );
-      for (const permission of basicPermissions) {
+    // Tracking Officer permissions
+    if (trackingOfficerRole) {
+      const toPermissions = ['read_issue', 'update_issue', 'generate_reports'];
+      for (const permission of permissions.filter(p => toPermissions.includes(p.name))) {
         await this.prisma.rolePermission.upsert({
           where: {
             roleId_permissionId: {
-              roleId: role.id,
+              roleId: trackingOfficerRole.id,
               permissionId: permission.id,
             },
           },
           update: {},
           create: {
-            roleId: role.id,
+            roleId: trackingOfficerRole.id,
+            permissionId: permission.id,
+          },
+        });
+      }
+    }
+
+    // Developer Team permissions
+    if (developerTeamRole) {
+      const dtPermissions = ['create_issue', 'read_issue', 'update_issue', 'verify_issue'];
+      for (const permission of permissions.filter(p => dtPermissions.includes(p.name))) {
+        await this.prisma.rolePermission.upsert({
+          where: {
+            roleId_permissionId: {
+              roleId: developerTeamRole.id,
+              permissionId: permission.id,
+            },
+          },
+          update: {},
+          create: {
+            roleId: developerTeamRole.id,
+            permissionId: permission.id,
+          },
+        });
+      }
+    }
+
+    // Institution User permissions
+    if (institutionUserRole) {
+      const iuPermissions = ['create_issue', 'read_issue'];
+      for (const permission of permissions.filter(p => iuPermissions.includes(p.name))) {
+        await this.prisma.rolePermission.upsert({
+          where: {
+            roleId_permissionId: {
+              roleId: institutionUserRole.id,
+              permissionId: permission.id,
+            },
+          },
+          update: {},
+          create: {
+            roleId: institutionUserRole.id,
+            permissionId: permission.id,
+          },
+        });
+      }
+    }
+
+    // Institution Head permissions
+    if (institutionHeadRole) {
+      const ihPermissions = ['read_issue', 'generate_reports'];
+      for (const permission of permissions.filter(p => ihPermissions.includes(p.name))) {
+        await this.prisma.rolePermission.upsert({
+          where: {
+            roleId_permissionId: {
+              roleId: institutionHeadRole.id,
+              permissionId: permission.id,
+            },
+          },
+          update: {},
+          create: {
+            roleId: institutionHeadRole.id,
             permissionId: permission.id,
           },
         });
@@ -181,12 +241,15 @@ export class SeedService implements OnModuleInit {
 
   private async createInstitution() {
     return await this.prisma.institution.upsert({
-      where: { code: 'ICSMIS' },
+      where: { code: 'ICSMIS-HQ' },
       update: {},
       create: {
-        name: 'ICSMIS',
-        code: 'ICSMIS',
-        description: 'ICSMIS Institution',
+        name: 'ICSMIS Headquarters',
+        code: 'ICSMIS-HQ',
+        description: 'Main ICSMIS institution',
+        address: 'Freetown, Sierra Leone',
+        phone: '+232-76-123456',
+        email: 'info@icsmis.sl',
         isActive: true,
       },
     });
@@ -212,10 +275,11 @@ export class SeedService implements OnModuleInit {
 
   private async createModules() {
     const modulesData = [
-      { name: 'User Management', code: 'USER_MGMT', description: 'User management module' },
-      { name: 'Issue Tracking', code: 'ISSUE_TRACK', description: 'Issue tracking module' },
-      { name: 'Reporting', code: 'REPORTING', description: 'Reporting module' },
-      { name: 'Notifications', code: 'NOTIFICATIONS', description: 'Notifications module' },
+      { name: 'Tax Administration', code: 'TAX', description: 'Tax management and administration module' },
+      { name: 'Customs Management', code: 'CUSTOMS', description: 'Customs and border management module' },
+      { name: 'Revenue Collection', code: 'REVENUE', description: 'Revenue collection and management module' },
+      { name: 'Audit Management', code: 'AUDIT', description: 'Audit and compliance module' },
+      { name: 'Reporting', code: 'REPORT', description: 'Reporting and analytics module' },
     ];
 
     const modules = [];
@@ -232,11 +296,12 @@ export class SeedService implements OnModuleInit {
 
   private async createIssueTypes() {
     const issueTypesData = [
-      { name: 'Bug', description: 'Bug report' },
-      { name: 'Feature Request', description: 'Feature request' },
-      { name: 'Enhancement', description: 'Enhancement request' },
-      { name: 'Performance Issue', description: 'Performance issue' },
-      { name: 'Security Issue', description: 'Security issue' },
+      { name: 'Bug', description: 'Software defect or error' },
+      { name: 'Enhancement', description: 'Improvement to existing functionality' },
+      { name: 'New Feature', description: 'New functionality request' },
+      { name: 'Configuration', description: 'System configuration issue' },
+      { name: 'Performance', description: 'Performance-related issue' },
+      { name: 'Access', description: 'Access and permission issue' },
     ];
 
     const issueTypes = [];
