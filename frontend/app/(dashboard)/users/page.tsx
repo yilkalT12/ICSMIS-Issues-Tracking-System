@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Loader2, Plus, Search, Edit, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -33,25 +33,13 @@ interface Role {
 
 export default function UsersPage() {
   const { toast } = useToast();
+  const router = useRouter();
   const [users, setUsers] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isCreateRoleDialogOpen, setIsCreateRoleDialogOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
-  const [rolesLoading, setRolesLoading] = useState(false);
-
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    firstName: '',
-    lastName: '',
-    roleId: '',
-    institutionId: '',
-    departmentId: '',
-  });
 
   const [roleFormData, setRoleFormData] = useState({
     name: '',
@@ -81,7 +69,6 @@ export default function UsersPage() {
 
   const fetchRoles = async () => {
     try {
-      setRolesLoading(true);
       const response = await api.get('/users/roles/all');
       setRoles(response.data);
     } catch (error) {
@@ -90,8 +77,6 @@ export default function UsersPage() {
         description: 'Failed to fetch roles',
         variant: 'destructive',
       });
-    } finally {
-      setRolesLoading(false);
     }
   };
 
@@ -116,38 +101,6 @@ export default function UsersPage() {
       });
     } finally {
       setIsSubmittingRole(false);
-    }
-  };
-
-  const handleCreateUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    try {
-      await api.post('/users', formData);
-      toast({
-        title: 'Success',
-        description: 'User created successfully',
-      });
-      setIsCreateDialogOpen(false);
-      setFormData({
-        email: '',
-        password: '',
-        firstName: '',
-        lastName: '',
-        roleId: '',
-        institutionId: '',
-        departmentId: '',
-      });
-      fetchUsers();
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.response?.data?.message || 'Failed to create user',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -236,99 +189,10 @@ export default function UsersPage() {
               </form>
             </DialogContent>
           </Dialog>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Create User
-              </Button>
-            </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create New User</DialogTitle>
-              <DialogDescription>
-                Add a new user to the system
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleCreateUser} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
-                  <Input
-                    id="firstName"
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
-                  <Input
-                    id="lastName"
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    required
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="roleId">Role</Label>
-                <Select
-                  value={formData.roleId}
-                  onValueChange={(value) => setFormData({ ...formData, roleId: value })}
-                  required
-                  disabled={rolesLoading}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Select a role"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {roles.map((role) => (
-                      <SelectItem key={role.id} value={role.id}>
-                        {role.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    'Create User'
-                  )}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-          </Dialog>
+          <Button onClick={() => router.push('/users/create')}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create User
+          </Button>
         </div>
       </div>
 
