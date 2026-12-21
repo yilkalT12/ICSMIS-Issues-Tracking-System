@@ -442,9 +442,37 @@ async function main() {
 
   console.log('Created admin user:', adminUser.email);
 
+  // Sample users, one per remaining role
+  const sampleUsers = [
+    ['manager@fcsc.com', 'Project', 'Manager', 'PROJECT_MANAGER'],
+    ['officer@fcsc.com', 'Tracking', 'Officer', 'TRACKING_OFFICER'],
+    ['developer@fcsc.com', 'Dev', 'Team', 'DEVELOPER_TEAM'],
+    ['user@fcsc.com', 'Institution', 'User', 'INSTITUTION_USER'],
+    ['head@fcsc.com', 'Institution', 'Head', 'INSTITUTION_HEAD'],
+  ];
+  const samplePassword = await bcrypt.hash('Password@123', 10);
+  for (const [email, firstName, lastName, roleName] of sampleUsers) {
+    const role = roles.find((r) => r.name === roleName);
+    await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: {
+        email,
+        password: samplePassword,
+        firstName,
+        lastName,
+        institutionId: institution.id,
+        departmentId: department.id,
+        roleId: role.id,
+      },
+    });
+  }
+  console.log('Created sample users:', sampleUsers.map((u) => u[0]).join(', '));
+
   console.log('Database seed completed successfully!');
   console.log('\nDefault login credentials:');
   console.log('Admin: admin@fcsc.com / Admin@123');
+  console.log('Others: manager|officer|developer|user|head@fcsc.com / Password@123');
 }
 
 main()
