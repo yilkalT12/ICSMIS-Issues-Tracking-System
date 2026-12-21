@@ -7,10 +7,8 @@ export class SeedService implements OnModuleInit {
   constructor(private prisma: PrismaService) {}
 
   async onModuleInit() {
-    // Only run seed in production or if SEED_DATABASE is true
-    if (process.env.NODE_ENV === 'production' || process.env.SEED_DATABASE === 'true') {
-      await this.seedDatabase();
-    }
+    // Always run seed on startup, but only if database is empty
+    await this.seedDatabase();
   }
 
   private async seedDatabase() {
@@ -59,6 +57,11 @@ export class SeedService implements OnModuleInit {
       console.log('🎉 Database seeding completed successfully!');
     } catch (error) {
       console.error('❌ Database seeding failed:', error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+      });
     }
   }
 
