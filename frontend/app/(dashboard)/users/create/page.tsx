@@ -20,12 +20,29 @@ interface Role {
   _count?: { users: number };
 }
 
+interface Institution {
+  id: string;
+  name: string;
+  code: string;
+}
+
+interface Department {
+  id: string;
+  name: string;
+  code: string;
+  institutionId: string;
+}
+
 export default function CreateUserPage() {
   const { toast } = useToast();
   const router = useRouter();
   const { user } = useAuth();
   const [roles, setRoles] = useState<Role[]>([]);
+  const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [rolesLoading, setRolesLoading] = useState(false);
+  const [institutionsLoading, setInstitutionsLoading] = useState(false);
+  const [departmentsLoading, setDepartmentsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -44,7 +61,17 @@ export default function CreateUserPage() {
       return;
     }
     fetchRoles();
+    fetchInstitutions();
   }, [user, router]);
+
+  useEffect(() => {
+    if (formData.institutionId) {
+      fetchDepartments(formData.institutionId);
+    } else {
+      setDepartments([]);
+      setFormData(prev => ({ ...prev, departmentId: '' }));
+    }
+  }, [formData.institutionId]);
 
   const fetchRoles = async () => {
     try {
@@ -59,6 +86,38 @@ export default function CreateUserPage() {
       });
     } finally {
       setRolesLoading(false);
+    }
+  };
+
+  const fetchInstitutions = async () => {
+    try {
+      setInstitutionsLoading(true);
+      const response = await api.get('/institutions/active');
+      setInstitutions(response.data);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch institutions',
+        variant: 'destructive',
+      });
+    } finally {
+      setInstitutionsLoading(false);
+    }
+  };
+
+  const fetchDepartments = async (institutionId: string) => {
+    try {
+      setDepartmentsLoading(true);
+      const response = await api.get(`/departments/institution/${institutionId}`);
+      setDepartments(response.data);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch departments',
+        variant: 'destructive',
+      });
+    } finally {
+      setDepartmentsLoading(false);
     }
   };
 
@@ -177,11 +236,57 @@ export default function CreateUserPage() {
               </Select>
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="institutionId">Institution</Label>
+              <Select
+                value={formData.institutionId}
+                onValueChange={(value) => setFormData({ ...formData, institutionId: value })}
+                disabled={institutionsLoading}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={institutionsLoading ? "Loading institutions..." : "Select an institution"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {institutions.map((institution) => (
+                    <SelectItem key={institution.id} value={institution.id}>
+                      {institution.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="departmentId">Department</Label>
+              <Select
+                value={formData.departmentId}
+                onValueChange={(value) => setFormData({ ...formData, departmentId: value })}
+                disabled={!formData.institutionId || departmentsLoading}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={
+                    !formData.institutionId 
+                      ? "Select an institution first" 
+                      : departmentsLoading 
+                        ? "Loading departments..." 
+                        : "Select a department"
+                  } />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((department) => (
+                    <SelectItem key={department.id} value={department.id}>
+                      {department.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="flex gap-4">
               <Button type="button" variant="outline" onClick={() => router.push('/users')}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting || rolesLoading}>
+              <Button type="submit" disabled={isSubmitting || rolesLoading || institutionsLoading || departmentsLoading}>
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
