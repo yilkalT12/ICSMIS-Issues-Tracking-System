@@ -41,6 +41,7 @@ export default function UsersPage() {
   const [isCreateRoleDialogOpen, setIsCreateRoleDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
+  const [rolesLoading, setRolesLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     email: '',
@@ -80,6 +81,7 @@ export default function UsersPage() {
 
   const fetchRoles = async () => {
     try {
+      setRolesLoading(true);
       const response = await api.get('/users/roles/all');
       setRoles(response.data);
     } catch (error) {
@@ -88,6 +90,8 @@ export default function UsersPage() {
         description: 'Failed to fetch roles',
         variant: 'destructive',
       });
+    } finally {
+      setRolesLoading(false);
     }
   };
 
@@ -293,9 +297,10 @@ export default function UsersPage() {
                   value={formData.roleId}
                   onValueChange={(value) => setFormData({ ...formData, roleId: value })}
                   required
+                  disabled={rolesLoading}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a role" />
+                    <SelectValue placeholder={rolesLoading ? "Loading roles..." : "Select a role"} />
                   </SelectTrigger>
                   <SelectContent>
                     {roles.map((role) => (
