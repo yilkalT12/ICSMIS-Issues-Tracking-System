@@ -1,8 +1,0 @@
-[build]
-builder = "nixpacks"
-buildCommand = "npm run build"
-
-[deploy]
-startCommand = "npx prisma migrate deploy && npm run prisma:seed-simple && npm run start:prod"
-restartPolicyType = "on-failure"
-restartPolicyMaxRetries = 10
