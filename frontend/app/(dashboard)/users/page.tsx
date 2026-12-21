@@ -24,13 +24,23 @@ interface User {
   createdAt: string;
 }
 
+interface Role {
+  id: string;
+  name: string;
+  description?: string;
+  _count?: { users: number };
+}
+
 export default function UsersPage() {
   const { toast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isCreateRoleDialogOpen, setIsCreateRoleDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmittingRole, setIsSubmittingRole] = useState(false);
 
   const [formData, setFormData] = useState({
     email: '',
@@ -42,8 +52,14 @@ export default function UsersPage() {
     departmentId: '',
   });
 
+  const [roleFormData, setRoleFormData] = useState({
+    name: '',
+    description: '',
+  });
+
   useEffect(() => {
     fetchUsers();
+    fetchRoles();
   }, []);
 
   const fetchUsers = async () => {
@@ -59,6 +75,43 @@ export default function UsersPage() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchRoles = async () => {
+    try {
+      const response = await api.get('/users/roles/all');
+      setRoles(response.data);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch roles',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleCreateRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingRole(true);
+
+    try {
+      await api.post('/users/roles', roleFormData);
+      toast({
+        title: 'Success',
+        description: 'Role created successfully',
+      });
+      setIsCreateRoleDialogOpen(false);
+      setRoleFormData({ name: '', description: '' });
+      fetchRoles();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to create role',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmittingRole(false);
     }
   };
 
@@ -126,13 +179,66 @@ export default function UsersPage() {
           <h1 className="text-3xl font-bold">Users</h1>
           <p className="text-muted-foreground">Manage system users</p>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Create User
-            </Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Dialog open={isCreateRoleDialogOpen} onOpenChange={setIsCreateRoleDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Plus className="mr-2 h-4 w-4" />
+                Create Role
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Role</DialogTitle>
+                <DialogDescription>
+                  Add a new role to the system
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleCreateRole} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="roleName">Role Name</Label>
+                  <Input
+                    id="roleName"
+                    value={roleFormData.name}
+                    onChange={(e) => setRoleFormData({ ...roleFormData, name: e.target.value })}
+                    placeholder="e.g., CUSTOM_ADMIN"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="roleDescription">Description</Label>
+                  <Input
+                    id="roleDescription"
+                    value={roleFormData.description}
+                    onChange={(e) => setRoleFormData({ ...roleFormData, description: e.target.value })}
+                    placeholder="Role description"
+                  />
+                </div>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsCreateRoleDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={isSubmittingRole}>
+                    {isSubmittingRole ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      'Create Role'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Create User
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Create New User</DialogTitle>
@@ -181,6 +287,25 @@ export default function UsersPage() {
                   required
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="roleId">Role</Label>
+                <Select
+                  value={formData.roleId}
+                  onValueChange={(value) => setFormData({ ...formData, roleId: value })}
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roles.map((role) => (
+                      <SelectItem key={role.id} value={role.id}>
+                        {role.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                   Cancel
@@ -198,7 +323,8 @@ export default function UsersPage() {
               </DialogFooter>
             </form>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </div>
 
       {/* Search */}

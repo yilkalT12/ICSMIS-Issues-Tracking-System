@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagg
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { CreateRoleDto } from './dto/create-role.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -65,5 +66,29 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'Users retrieved successfully' })
   findByRole(@Param('roleId') roleId: string) {
     return this.usersService.findByRole(roleId);
+  }
+
+  @Get('roles/all')
+  @Roles('SYSTEM_ADMIN', 'PROJECT_MANAGER')
+  @ApiOperation({ summary: 'Get all roles' })
+  @ApiResponse({ status: 200, description: 'Roles retrieved successfully' })
+  findAllRoles() {
+    return this.usersService.findAllRoles();
+  }
+
+  @Post('roles')
+  @Roles('SYSTEM_ADMIN')
+  @ApiOperation({ summary: 'Create a new role' })
+  @ApiResponse({ status: 201, description: 'Role created successfully' })
+  createRole(@Body() createRoleDto: CreateRoleDto) {
+    return this.usersService.createRole(createRoleDto);
+  }
+
+  @Get('roles/:id')
+  @Roles('SYSTEM_ADMIN', 'PROJECT_MANAGER')
+  @ApiOperation({ summary: 'Get role by ID' })
+  @ApiResponse({ status: 200, description: 'Role retrieved successfully' })
+  findRoleById(@Param('id') id: string) {
+    return this.usersService.findRoleById(id);
   }
 }
