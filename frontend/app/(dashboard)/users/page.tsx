@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Loader2, Plus, Search, Edit, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/lib/auth-context';
 
 interface User {
   id: string;
@@ -34,6 +35,7 @@ interface Role {
 export default function UsersPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const { user } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,9 +49,15 @@ export default function UsersPage() {
   });
 
   useEffect(() => {
-    fetchUsers();
-    fetchRoles();
-  }, []);
+    if (user && user.role !== 'SYSTEM_ADMIN') {
+      router.push('/dashboard');
+      return;
+    }
+    if (user) {
+      fetchUsers();
+      fetchRoles();
+    }
+  }, [user, router]);
 
   const fetchUsers = async () => {
     try {

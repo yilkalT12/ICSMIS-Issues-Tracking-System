@@ -53,13 +53,9 @@ export class SeedService implements OnModuleInit {
       const issueTypes = await this.createIssueTypes();
       console.log('✅ Issue types created');
 
-      // Create admin user
+      // Create admin user only
       await this.createAdminUser(roles[0].id, institution.id, department.id);
       console.log('✅ Admin user created');
-
-      // Create test users for each role
-      await this.createTestUsers(roles, institution.id, department.id);
-      console.log('✅ Test users created');
 
       console.log('🎉 Database seeding completed successfully!');
     } catch (error) {
@@ -342,60 +338,4 @@ export class SeedService implements OnModuleInit {
     });
   }
 
-  private async createTestUsers(roles: any[], institutionId: string, departmentId: string) {
-    const hashedPassword = await bcrypt.hash('Admin@123', 10);
-    
-    const testUsers = [
-      {
-        email: 'pm@fcsc.com',
-        firstName: 'Project',
-        lastName: 'Manager',
-        roleId: roles.find(r => r.name === 'PROJECT_MANAGER')?.id,
-      },
-      {
-        email: 'officer@fcsc.com',
-        firstName: 'Tracking',
-        lastName: 'Officer',
-        roleId: roles.find(r => r.name === 'TRACKING_OFFICER')?.id,
-      },
-      {
-        email: 'developer@fcsc.com',
-        firstName: 'Developer',
-        lastName: 'Team',
-        roleId: roles.find(r => r.name === 'DEVELOPER_TEAM')?.id,
-      },
-      {
-        email: 'user@fcsc.com',
-        firstName: 'Institution',
-        lastName: 'User',
-        roleId: roles.find(r => r.name === 'INSTITUTION_USER')?.id,
-      },
-      {
-        email: 'head@fcsc.com',
-        firstName: 'Institution',
-        lastName: 'Head',
-        roleId: roles.find(r => r.name === 'INSTITUTION_HEAD')?.id,
-      },
-    ];
-
-    for (const userData of testUsers) {
-      if (userData.roleId) {
-        await this.prisma.user.upsert({
-          where: { email: userData.email },
-          update: {},
-          create: {
-            email: userData.email,
-            password: hashedPassword,
-            firstName: userData.firstName,
-            lastName: userData.lastName,
-            roleId: userData.roleId,
-            institutionId,
-            departmentId,
-            isActive: true,
-          },
-        });
-        console.log(`✅ Created user: ${userData.email}`);
-      }
-    }
-  }
 }
