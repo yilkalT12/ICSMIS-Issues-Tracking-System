@@ -33,20 +33,18 @@ export default function IssuesPage() {
     moduleId: '',
     issueTypeId: '',
     organizationName: 'FCSC',
-    projectManagerName: '',
+    targetSystemId: '',
     expectedCompletionDate: '',
   });
 
   const [systems, setSystems] = useState<any[]>([]);
   const [issueTypes, setIssueTypes] = useState<any[]>([]);
   const [selectedSystemModules, setSelectedSystemModules] = useState<any[]>([]);
-  const [projectManagers, setProjectManagers] = useState<any[]>([]);
 
   useEffect(() => {
     fetchIssues();
     fetchSystems();
     fetchIssueTypes();
-    fetchProjectManagers();
   }, [statusFilter, priorityFilter]);
 
   const fetchSystems = async () => {
@@ -65,17 +63,6 @@ export default function IssuesPage() {
       setIssueTypes(response.data);
     } catch (error) {
       console.error('Failed to fetch issue types:', error);
-    }
-  };
-
-  const fetchProjectManagers = async () => {
-    try {
-      const response = await api.get('/users');
-      // Filter users with PROJECT_MANAGER role
-      const managers = response.data.filter((u: any) => u.role?.name === 'PROJECT_MANAGER');
-      setProjectManagers(managers);
-    } catch (error) {
-      console.error('Failed to fetch project managers:', error);
     }
   };
 
@@ -119,7 +106,7 @@ export default function IssuesPage() {
     try {
       const payload = {
         ...formData,
-        projectManagerId: formData.projectManagerName || undefined,
+        projectManagerId: formData.targetSystemId || undefined,
         contactName: user?.firstName + ' ' + user?.lastName,
         contactEmail: user?.email,
         expectedResult: 'N/A',
@@ -139,7 +126,7 @@ export default function IssuesPage() {
         moduleId: '',
         issueTypeId: '',
         organizationName: 'FCSC',
-        projectManagerName: '',
+        targetSystemId: '',
         expectedCompletionDate: '',
       });
       fetchIssues();
@@ -308,18 +295,18 @@ export default function IssuesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="projectManagerName">Project Manager Name</Label>
+                  <Label htmlFor="targetSystemId">Target System</Label>
                   <Select
-                    value={formData.projectManagerName}
-                    onValueChange={(value) => setFormData({ ...formData, projectManagerName: value })}
+                    value={formData.targetSystemId}
+                    onValueChange={(value) => setFormData({ ...formData, targetSystemId: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select project manager" />
+                      <SelectValue placeholder="Select target system" />
                     </SelectTrigger>
                     <SelectContent>
-                      {projectManagers.map((manager) => (
-                        <SelectItem key={manager.id} value={manager.id}>
-                          {manager.firstName} {manager.lastName}
+                      {systems.filter(s => !s.name.includes(' - ')).map((system) => (
+                        <SelectItem key={system.id} value={system.id}>
+                          {system.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
