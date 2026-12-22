@@ -45,6 +45,28 @@ export class IssuesService {
         status: IssueStatus.SUBMITTED,
         developmentStatus: DevelopmentStatus.NOT_STARTED,
         isDraft: false,
+        institution: {
+          connect: { id: user.institutionId },
+        },
+        submittedBy: {
+          connect: { id: userId },
+        },
+        module: {
+          connect: { id: createIssueDto.moduleId },
+        },
+        issueType: {
+          connect: { id: createIssueDto.issueTypeId },
+        },
+        ...(createIssueDto.categoryId && {
+          category: {
+            connect: { id: createIssueDto.categoryId },
+          },
+        }),
+        ...(createIssueDto.projectManagerId && {
+          projectManager: {
+            connect: { id: createIssueDto.projectManagerId },
+          },
+        }),
       },
       include: {
         institution: true,
