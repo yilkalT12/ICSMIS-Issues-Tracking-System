@@ -40,11 +40,13 @@ export default function IssuesPage() {
   const [systems, setSystems] = useState<any[]>([]);
   const [issueTypes, setIssueTypes] = useState<any[]>([]);
   const [selectedSystemModules, setSelectedSystemModules] = useState<any[]>([]);
+  const [projectManagers, setProjectManagers] = useState<any[]>([]);
 
   useEffect(() => {
     fetchIssues();
     fetchSystems();
     fetchIssueTypes();
+    fetchProjectManagers();
   }, [statusFilter, priorityFilter]);
 
   const fetchSystems = async () => {
@@ -63,6 +65,17 @@ export default function IssuesPage() {
       setIssueTypes(response.data);
     } catch (error) {
       console.error('Failed to fetch issue types:', error);
+    }
+  };
+
+  const fetchProjectManagers = async () => {
+    try {
+      const response = await api.get('/users');
+      // Filter users with PROJECT_MANAGER role
+      const managers = response.data.filter((u: any) => u.role?.name === 'PROJECT_MANAGER');
+      setProjectManagers(managers);
+    } catch (error) {
+      console.error('Failed to fetch project managers:', error);
     }
   };
 
@@ -288,12 +301,21 @@ export default function IssuesPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="projectManagerName">Project Manager Name</Label>
-                  <Input
-                    id="projectManagerName"
+                  <Select
                     value={formData.projectManagerName}
-                    onChange={(e) => setFormData({ ...formData, projectManagerName: e.target.value })}
-                    required
-                  />
+                    onValueChange={(value) => setFormData({ ...formData, projectManagerName: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select project manager" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projectManagers.map((manager) => (
+                        <SelectItem key={manager.id} value={manager.id}>
+                          {manager.firstName} {manager.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="space-y-2">
