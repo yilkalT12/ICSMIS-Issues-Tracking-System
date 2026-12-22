@@ -318,7 +318,7 @@ export default function UsersPage() {
                         <Unlock className="h-4 w-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon">
+                    <Button variant="ghost" size="icon" onClick={() => router.push(`/users/edit/${user.id}`)}>
                       <Edit className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.id)}>
