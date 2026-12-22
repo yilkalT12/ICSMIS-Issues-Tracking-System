@@ -63,4 +63,9 @@ export class CreateIssueDto {
   @IsOptional()
   @IsUUID()
   projectManagerId?: string;
+
+  @ApiProperty({ example: 'uuid', required: false })
+  @IsOptional()
+  @IsUUID()
+  systemId?: string;
 }
