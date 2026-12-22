@@ -3,15 +3,28 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, FileText, Clock, CheckCircle, AlertCircle } from 'lucide-react';
+import { Loader2, FileText, Clock, CheckCircle, AlertCircle, UserPlus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [stats, setStats] = useState<any>(null);
   const [recentIssues, setRecentIssues] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [trackingOfficers, setTrackingOfficers] = useState<any[]>([]);
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState<any>(null);
+  const [selectedOfficer, setSelectedOfficer] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const canAssignIssues = user?.role === 'PROJECT_MANAGER' || user?.role === 'SYSTEM_ADMIN';
 
   useEffect(() => {
     const fetchData = async () => {
@@ -29,8 +42,55 @@ export default function DashboardPage() {
       }
     };
 
+    const fetchTrackingOfficers = async () => {
+      try {
+        const response = await api.get('/users');
+        const officers = response.data.filter((u: any) => u.role?.name === 'TRACKING_OFFICER');
+        setTrackingOfficers(officers);
+      } catch (error) {
+        console.error('Failed to fetch tracking officers:', error);
+      }
+    };
+
     fetchData();
-  }, []);
+    if (canAssignIssues) {
+      fetchTrackingOfficers();
+    }
+  }, [canAssignIssues]);
+
+  const handleAssignIssue = async () => {
+    if (!selectedIssue || !selectedOfficer) return;
+
+    setIsSubmitting(true);
+    try {
+      await api.post('/assignments', {
+        issueId: selectedIssue.id,
+        assignedToId: selectedOfficer,
+      });
+      toast({
+        title: 'Success',
+        description: 'Issue assigned successfully',
+      });
+      setIsAssignDialogOpen(false);
+      setSelectedIssue(null);
+      setSelectedOfficer('');
+      // Refresh data
+      const [statsResponse, issuesResponse] = await Promise.all([
+        api.get('/issues/dashboard/stats'),
+        api.get('/issues?limit=5'),
+      ]);
+      setStats(statsResponse.data);
+      setRecentIssues(issuesResponse.data.data || []);
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to assign issue',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
@@ -76,7 +136,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className={canAssignIssues ? 'cursor-pointer hover:shadow-md transition-shadow' : ''} onClick={() => canAssignIssues && setIsAssignDialogOpen(true)}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Issues</CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
@@ -86,7 +146,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={canAssignIssues ? 'cursor-pointer hover:shadow-md transition-shadow' : ''} onClick={() => canAssignIssues && setIsAssignDialogOpen(true)}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Pending Issues</CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
@@ -96,7 +156,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={canAssignIssues ? 'cursor-pointer hover:shadow-md transition-shadow' : ''} onClick={() => canAssignIssues && setIsAssignDialogOpen(true)}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Completed Issues</CardTitle>
             <CheckCircle className="h-4 w-4 text-muted-foreground" />
@@ -106,7 +166,7 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={canAssignIssues ? 'cursor-pointer hover:shadow-md transition-shadow' : ''} onClick={() => canAssignIssues && setIsAssignDialogOpen(true)}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Overdue Issues</CardTitle>
             <AlertCircle className="h-4 w-4 text-red-600" />
@@ -140,6 +200,19 @@ export default function DashboardPage() {
                     <Badge className={getPriorityColor(issue.priority)}>
                       {issue.priority}
                     </Badge>
+                    {canAssignIssues && issue.status === 'APPROVED' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setSelectedIssue(issue);
+                          setIsAssignDialogOpen(true);
+                        }}
+                      >
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Assign
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -147,6 +220,59 @@ export default function DashboardPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Assign Issue Dialog */}
+      <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Assign Issue to Tracking Officer</DialogTitle>
+            <DialogDescription>
+              Select a tracking officer to assign this issue to
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Issue</Label>
+              <p className="text-sm font-medium">{selectedIssue?.title}</p>
+              <p className="text-sm text-muted-foreground">{selectedIssue?.trackingNumber}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="officer">Tracking Officer</Label>
+              <Select value={selectedOfficer} onValueChange={setSelectedOfficer}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select tracking officer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {trackingOfficers.map((officer) => (
+                    <SelectItem key={officer.id} value={officer.id}>
+                      {officer.firstName} {officer.lastName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setIsAssignDialogOpen(false);
+              setSelectedIssue(null);
+              setSelectedOfficer('');
+            }}>
+              Cancel
+            </Button>
+            <Button onClick={handleAssignIssue} disabled={isSubmitting || !selectedOfficer}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Assigning...
+                </>
+              ) : (
+                'Assign Issue'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

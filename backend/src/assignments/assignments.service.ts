@@ -40,6 +40,18 @@ export class AssignmentsService {
       },
     });
 
+    // Create notification for the assigned user
+    await this.prisma.notification.create({
+      data: {
+        userId: assignedToId,
+        title: 'New Issue Assignment',
+        message: `You have been assigned to issue: ${issue.title} (${issue.trackingNumber})`,
+        type: 'ASSIGNMENT',
+        issueId,
+        isRead: false,
+      },
+    });
+
     return assignment;
   }
 
