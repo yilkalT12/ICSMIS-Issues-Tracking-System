@@ -7,6 +7,15 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { IsString, MinLength } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+
+class ResetPasswordDto {
+  @ApiProperty({ example: 'newpassword123' })
+  @IsString()
+  @MinLength(6)
+  password: string;
+}
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -52,6 +61,30 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'User deleted successfully' })
   remove(@Param('id') id: string) {
     return this.usersService.remove(id);
+  }
+
+  @Post(':id/reset-password')
+  @Roles('SYSTEM_ADMIN')
+  @ApiOperation({ summary: 'Reset user password' })
+  @ApiResponse({ status: 200, description: 'Password reset successfully' })
+  resetPassword(@Param('id') id: string, @Body() resetPasswordDto: ResetPasswordDto) {
+    return this.usersService.resetPassword(id, resetPasswordDto.password);
+  }
+
+  @Post(':id/lock')
+  @Roles('SYSTEM_ADMIN')
+  @ApiOperation({ summary: 'Lock user account' })
+  @ApiResponse({ status: 200, description: 'User locked successfully' })
+  lockUser(@Param('id') id: string) {
+    return this.usersService.lockUser(id);
+  }
+
+  @Post(':id/unlock')
+  @Roles('SYSTEM_ADMIN')
+  @ApiOperation({ summary: 'Unlock user account' })
+  @ApiResponse({ status: 200, description: 'User unlocked successfully' })
+  unlockUser(@Param('id') id: string) {
+    return this.usersService.unlockUser(id);
   }
 
   @Get('institution/:institutionId')

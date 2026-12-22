@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Loader2, Plus, Search, Edit, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Search, Edit, Trash2, Lock, Unlock, Key } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/lib/auth-context';
 
@@ -41,6 +41,10 @@ export default function UsersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreateRoleDialogOpen, setIsCreateRoleDialogOpen] = useState(false);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
+  const [isResetPasswordDialogOpen, setIsResetPasswordDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
 
   const [roleFormData, setRoleFormData] = useState({
     name: '',
@@ -127,6 +131,65 @@ export default function UsersPage() {
         description: 'Failed to delete user',
         variant: 'destructive',
       });
+    }
+  };
+
+  const handleLockUser = async (id: string) => {
+    try {
+      await api.post(`/users/${id}/lock`);
+      toast({
+        title: 'Success',
+        description: 'User locked successfully',
+      });
+      fetchUsers();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to lock user',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleUnlockUser = async (id: string) => {
+    try {
+      await api.post(`/users/${id}/unlock`);
+      toast({
+        title: 'Success',
+        description: 'User unlocked successfully',
+      });
+      fetchUsers();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to unlock user',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+
+    setIsSubmittingPassword(true);
+    try {
+      await api.post(`/users/${selectedUser.id}/reset-password`, { password: newPassword });
+      toast({
+        title: 'Success',
+        description: 'Password reset successfully',
+      });
+      setIsResetPasswordDialogOpen(false);
+      setSelectedUser(null);
+      setNewPassword('');
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to reset password',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmittingPassword(false);
     }
   };
 
@@ -240,6 +303,21 @@ export default function UsersPage() {
                     <CardDescription>{user.email}</CardDescription>
                   </div>
                   <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => {
+                      setSelectedUser(user);
+                      setIsResetPasswordDialogOpen(true);
+                    }}>
+                      <Key className="h-4 w-4" />
+                    </Button>
+                    {user.isActive ? (
+                      <Button variant="ghost" size="icon" onClick={() => handleLockUser(user.id)}>
+                        <Lock className="h-4 w-4" />
+                      </Button>
+                    ) : (
+                      <Button variant="ghost" size="icon" onClick={() => handleUnlockUser(user.id)}>
+                        <Unlock className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon">
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -253,12 +331,60 @@ export default function UsersPage() {
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <span>Role: {user.role?.name || 'N/A'}</span>
                   <span>Institution: {user.institution?.name || 'N/A'}</span>
+                  <span className={user.isActive ? 'text-green-600' : 'text-red-600'}>
+                    {user.isActive ? 'Active' : 'Locked'}
+                  </span>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
+
+      {/* Reset Password Dialog */}
+      <Dialog open={isResetPasswordDialogOpen} onOpenChange={setIsResetPasswordDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+            <DialogDescription>
+              Reset password for {selectedUser?.firstName} {selectedUser?.lastName}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">New Password</Label>
+              <Input
+                id="newPassword"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={6}
+                placeholder="Enter new password"
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => {
+                setIsResetPasswordDialogOpen(false);
+                setSelectedUser(null);
+                setNewPassword('');
+              }}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmittingPassword}>
+                {isSubmittingPassword ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Resetting...
+                  </>
+                ) : (
+                  'Reset Password'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
