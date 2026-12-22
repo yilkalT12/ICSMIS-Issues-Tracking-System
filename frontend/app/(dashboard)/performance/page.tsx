@@ -4,13 +4,18 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, TrendingUp, Clock, CheckCircle, AlertCircle, BarChart3 } from 'lucide-react';
+import { Loader2, TrendingUp, Clock, CheckCircle, AlertCircle, BarChart3, Users, Building2, Target } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 
 export default function PerformanceDashboardPage() {
   const { user } = useAuth();
   const [performance, setPerformance] = useState<any>(null);
+  const [commissionerData, setCommissionerData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  const isProjectManager = user?.role === 'PROJECT_MANAGER';
+  const isCommissioner = user?.role === 'COMMISSIONER';
 
   useEffect(() => {
     fetchPerformance();
@@ -19,8 +24,13 @@ export default function PerformanceDashboardPage() {
   const fetchPerformance = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/issues/performance/dashboard');
-      setPerformance(response.data);
+      if (isCommissioner) {
+        const response = await api.get('/issues/dashboard/commissioner');
+        setCommissionerData(response.data);
+      } else {
+        const response = await api.get('/issues/performance/dashboard');
+        setPerformance(response.data);
+      }
     } catch (error) {
       console.error('Failed to fetch performance data:', error);
     } finally {
@@ -61,12 +71,204 @@ export default function PerformanceDashboardPage() {
     );
   }
 
+  if (isCommissioner) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">Commissioner Performance Dashboard</h1>
+          <p className="text-muted-foreground">
+            System-wide issue resolution metrics and institutional performance
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Issues</CardTitle>
+              <BarChart3 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{commissionerData?.totalIssues || 0}</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Solved Issues</CardTitle>
+              <CheckCircle className="h-4 w-4 text-green-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{commissionerData?.solvedIssues || 0}</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">In Progress</CardTitle>
+              <Clock className="h-4 w-4 text-blue-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{commissionerData?.inProgressIssues || 0}</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Overdue</CardTitle>
+              <AlertCircle className="h-4 w-4 text-red-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-red-600">{commissionerData?.overdueIssues || 0}</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="h-5 w-5" />
+                Resolution Rate
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div className="text-3xl font-bold">
+                  {commissionerData?.totalIssues > 0 
+                    ? Math.round((commissionerData.solvedIssues / commissionerData.totalIssues) * 100) 
+                    : 0}%
+                </div>
+                <Progress 
+                  value={commissionerData?.totalIssues > 0 
+                    ? (commissionerData.solvedIssues / commissionerData.totalIssues) * 100 
+                    : 0} 
+                />
+                <p className="text-sm text-muted-foreground">
+                  {commissionerData?.solvedIssues || 0} of {commissionerData?.totalIssues || 0} issues resolved
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="h-5 w-5" />
+                Pending Approval
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{commissionerData?.pendingApproval || 0}</div>
+              <p className="text-sm text-muted-foreground mt-2">
+                Issues awaiting approval
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertCircle className="h-5 w-5" />
+                Rejected Issues
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{commissionerData?.rejectedIssues || 0}</div>
+              <p className="text-sm text-muted-foreground mt-2">
+                Issues that were rejected
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Issues by Institution</CardTitle>
+              <CardDescription>Distribution across institutions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {commissionerData?.byInstitution?.slice(0, 5).map((item: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between">
+                    <span className="text-sm">Institution {item.institutionId?.slice(0, 8)}...</span>
+                    <Badge variant="secondary">{item._count.id}</Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Issues by Module</CardTitle>
+              <CardDescription>Distribution across system modules</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {commissionerData?.byModule?.slice(0, 5).map((item: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between">
+                    <span className="text-sm">Module {item.moduleId?.slice(0, 8)}...</span>
+                    <Badge variant="secondary">{item._count.id}</Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Issues by Priority</CardTitle>
+            <CardDescription>System-wide priority distribution</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-4">
+              {commissionerData?.byPriority?.map((item: any) => (
+                <div key={item.priority} className="text-center">
+                  <Badge className={getPriorityColor(item.priority)}>
+                    {item.priority}
+                  </Badge>
+                  <div className="text-2xl font-bold mt-2">{item._count.id}</div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Development Status</CardTitle>
+            <CardDescription>Progress across development stages</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {commissionerData?.byDevelopmentStatus?.map((item: any) => (
+                <div key={item.developmentStatus} className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{item.developmentStatus.replace('_', ' ')}</span>
+                    <span className="text-sm text-muted-foreground">{item._count.id} issues</span>
+                  </div>
+                  <Progress 
+                    value={commissionerData?.totalIssues > 0 
+                      ? (item._count.id / commissionerData.totalIssues) * 100 
+                      : 0} 
+                  />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Performance Dashboard</h1>
+        <h1 className="text-3xl font-bold">Project Manager Performance Dashboard</h1>
         <p className="text-muted-foreground">
-          Track your issue resolution performance and metrics
+          Track your team's issue resolution performance and metrics
         </p>
       </div>
 
