@@ -208,6 +208,7 @@ model User {
   assignedByMe        IssueAssignment[]    @relation("AssignedBy")
   reportHistory       ReportHistory[]
   managedModules      IcsMisModule[]       @relation("ModuleProjectManager")
+  managedIssues       Issue[]              @relation("ProjectManager")
 
   @@map("users")
 }
@@ -273,6 +274,9 @@ model Issue {
   contactName           String
   contactEmail          String
   contactPhone          String?
+  organizationName      String?
+  projectManagerId      String?
+  projectManager        User?          @relation("ProjectManager", fields: [projectManagerId], references: [id])
   expectedCompletionDate DateTime?
   actualCompletionDate  DateTime?
   slaDeadline           DateTime?

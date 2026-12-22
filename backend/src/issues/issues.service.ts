@@ -24,7 +24,20 @@ export class IssuesService {
 
     const issue = await this.prisma.issue.create({
       data: {
-        ...createIssueDto,
+        title: createIssueDto.title,
+        description: createIssueDto.description,
+        expectedResult: createIssueDto.expectedResult,
+        actualResult: createIssueDto.actualResult,
+        priority: createIssueDto.priority,
+        moduleId: createIssueDto.moduleId,
+        issueTypeId: createIssueDto.issueTypeId,
+        categoryId: createIssueDto.categoryId,
+        contactName: createIssueDto.contactName,
+        contactEmail: createIssueDto.contactEmail,
+        contactPhone: createIssueDto.contactPhone,
+        expectedCompletionDate: createIssueDto.expectedCompletionDate ? new Date(createIssueDto.expectedCompletionDate) : null,
+        organizationName: createIssueDto.organizationName,
+        projectManagerId: createIssueDto.projectManagerId,
         trackingNumber,
         submittedById: userId,
         institutionId: user.institutionId,
