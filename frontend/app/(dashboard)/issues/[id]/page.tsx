@@ -8,8 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { Loader2, ArrowLeft, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Loader2, ArrowLeft, CheckCircle, XCircle, Clock, Send, Play } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function IssueDetailPage() {
   const { user } = useAuth();
@@ -21,6 +23,10 @@ export default function IssueDetailPage() {
   const [issue, setIssue] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSendToDeveloperDialogOpen, setIsSendToDeveloperDialogOpen] = useState(false);
+  const [isStartTaskDialogOpen, setIsStartTaskDialogOpen] = useState(false);
+  const [additionalInfo, setAdditionalInfo] = useState('');
+  const [taskDetails, setTaskDetails] = useState('');
 
   useEffect(() => {
     fetchIssue();
@@ -76,6 +82,54 @@ export default function IssueDetailPage() {
       toast({
         title: 'Error',
         description: error.response?.data?.message || 'Failed to reject issue',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSendToDeveloper = async () => {
+    setIsSubmitting(true);
+    try {
+      await api.post(`/issues/${issueId}/send-to-developer`, {
+        additionalInfo,
+      });
+      toast({
+        title: 'Success',
+        description: 'Issue sent to developer team',
+      });
+      setIsSendToDeveloperDialogOpen(false);
+      setAdditionalInfo('');
+      fetchIssue();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to send to developer team',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleStartTask = async () => {
+    setIsSubmitting(true);
+    try {
+      await api.post(`/issues/${issueId}/start-task`, {
+        taskDetails,
+      });
+      toast({
+        title: 'Success',
+        description: 'Task started successfully',
+      });
+      setIsStartTaskDialogOpen(false);
+      setTaskDetails('');
+      fetchIssue();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to start task',
         variant: 'destructive',
       });
     } finally {
@@ -259,6 +313,99 @@ export default function IssueDetailPage() {
                 </Button>
               </div>
             )}
+
+            {(user?.role === 'TRACKING_OFFICER' || user?.role === 'PROJECT_MANAGER') && (issue.status === 'ASSIGNED' || issue.status === 'UNDER_REVIEW') && (
+              <Dialog open={isSendToDeveloperDialogOpen} onOpenChange={setIsSendToDeveloperDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="w-full">
+                    <Send className="mr-2 h-4 w-4" />
+                    Send to Developer Team
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Send to Developer Team</DialogTitle>
+                    <DialogDescription>
+                      Add additional information for the developer team
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="additionalInfo">Additional Information</Label>
+                      <Textarea
+                        id="additionalInfo"
+                        value={additionalInfo}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setAdditionalInfo(e.target.value)}
+                        placeholder="Enter any additional details, requirements, or context for the developer team..."
+                        rows={4}
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsSendToDeveloperDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button onClick={handleSendToDeveloper} disabled={isSubmitting}>
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        'Send to Developer'
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
+
+            {(user?.role === 'DEVELOPER_TEAM' || user?.role === 'TRACKING_OFFICER') && issue.status === 'ASSIGNED' && (
+              <Dialog open={isStartTaskDialogOpen} onOpenChange={setIsStartTaskDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="w-full">
+                    <Play className="mr-2 h-4 w-4" />
+                    Start Task
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Start Task</DialogTitle>
+                    <DialogDescription>
+                      Provide details about how you plan to approach this task
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="taskDetails">Task Details</Label>
+                      <Textarea
+                        id="taskDetails"
+                        value={taskDetails}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setTaskDetails(e.target.value)}
+                        placeholder="Describe your approach, estimated time, or any relevant technical details..."
+                        rows={4}
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsStartTaskDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button onClick={handleStartTask} disabled={isSubmitting}>
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Starting...
+                        </>
+                      ) : (
+                        'Start Task'
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
+
             {issue.status !== 'SUBMITTED' && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Clock className="h-4 w-4" />

@@ -472,6 +472,102 @@ export class IssuesService {
     };
   }
 
+  async sendToDeveloperTeam(id: string, userId: string, additionalInfo?: string) {
+    const issue = await this.findOne(id);
+    
+    if (issue.status !== IssueStatus.ASSIGNED && issue.status !== IssueStatus.UNDER_REVIEW) {
+      throw new ForbiddenException('Issue must be assigned or under review to send to developer team');
+    }
+
+    const updatedIssue = await this.prisma.issue.update({
+      where: { id },
+      data: {
+        status: IssueStatus.UNDER_IMPLEMENTATION,
+        developmentStatus: DevelopmentStatus.IN_PROGRESS,
+      },
+      include: {
+        institution: true,
+        department: true,
+        module: true,
+        issueType: true,
+        category: true,
+        submittedBy: true,
+        assignedTo: true,
+      },
+    });
+
+    // Create comment with additional information
+    if (additionalInfo) {
+      await this.prisma.issueComment.create({
+        data: {
+          issueId: id,
+          userId,
+          content: `Sent to Developer Team. Additional Information: ${additionalInfo}`,
+        },
+      });
+    }
+
+    await this.createStatusHistory(id, issue.status, IssueStatus.UNDER_IMPLEMENTATION, userId, 'Sent to developer team');
+    await this.createActivityLog(id, userId, 'SENT_TO_DEVELOPER', 'Issue', id, issue, updatedIssue);
+
+    // Create notification for developer team
+    if (issue.assignedToId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.assignedToId,
+          title: 'Issue Sent to Developer Team',
+          message: `Issue ${issue.trackingNumber} has been sent to developer team for implementation`,
+          type: 'STATUS_CHANGE',
+          issueId: id,
+          isRead: false,
+        },
+      });
+    }
+
+    return updatedIssue;
+  }
+
+  async startTask(id: string, userId: string, taskDetails?: string) {
+    const issue = await this.findOne(id);
+    
+    if (issue.status !== IssueStatus.ASSIGNED) {
+      throw new ForbiddenException('Issue must be assigned to start task');
+    }
+
+    const updatedIssue = await this.prisma.issue.update({
+      where: { id },
+      data: {
+        status: IssueStatus.UNDER_IMPLEMENTATION,
+        developmentStatus: DevelopmentStatus.IN_PROGRESS,
+      },
+      include: {
+        institution: true,
+        department: true,
+        module: true,
+        issueType: true,
+        category: true,
+        submittedBy: true,
+        assignedTo: true,
+      },
+    });
+
+    // Create comment with task details
+    if (taskDetails) {
+      await this.prisma.issueComment.create({
+        data: {
+          issueId: id,
+          userId,
+          content: `Task started. Details: ${taskDetails}`,
+        },
+      });
+    }
+
+    await this.createStatusHistory(id, issue.status, IssueStatus.UNDER_IMPLEMENTATION, userId, 'Task started');
+    await this.createActivityLog(id, userId, 'TASK_STARTED', 'Issue', id, issue, updatedIssue);
+
+    return updatedIssue;
+  }
+
   private async generateTrackingNumber(): Promise<string> {
     const year = new Date().getFullYear();
     const count = await this.prisma.issue.count({

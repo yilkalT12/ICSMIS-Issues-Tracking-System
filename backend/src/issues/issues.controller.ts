@@ -90,4 +90,20 @@ export class IssuesController {
   findByStatus(@Param('status') status: IssueStatus, @Request() req) {
     return this.issuesService.findByStatus(status, req.user.id, req.user.role);
   }
+
+  @Post(':id/send-to-developer')
+  @Roles('TRACKING_OFFICER', 'PROJECT_MANAGER')
+  @ApiOperation({ summary: 'Send issue to developer team' })
+  @ApiResponse({ status: 200, description: 'Issue sent to developer team' })
+  sendToDeveloperTeam(@Param('id') id: string, @Body() body: { additionalInfo?: string }, @Request() req) {
+    return this.issuesService.sendToDeveloperTeam(id, req.user.id, body.additionalInfo);
+  }
+
+  @Post(':id/start-task')
+  @Roles('DEVELOPER_TEAM', 'TRACKING_OFFICER')
+  @ApiOperation({ summary: 'Start task on assigned issue' })
+  @ApiResponse({ status: 200, description: 'Task started successfully' })
+  startTask(@Param('id') id: string, @Body() body: { taskDetails?: string }, @Request() req) {
+    return this.issuesService.startTask(id, req.user.id, body.taskDetails);
+  }
 }
