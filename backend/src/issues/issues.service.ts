@@ -383,7 +383,7 @@ export class IssuesService {
 
     return {
       totalIssues: total,
-      pendingIssues: submitted + underReview + approved + assigned + underImplementation + underVerification,
+      pendingIssues: assigned + underImplementation + underVerification,
       completedIssues: verified + closed,
       overdueIssues: overdue,
       total,

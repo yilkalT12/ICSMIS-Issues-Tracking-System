@@ -200,7 +200,7 @@ export default function DashboardPage() {
                     <Badge className={getPriorityColor(issue.priority)}>
                       {issue.priority}
                     </Badge>
-                    {canAssignIssues && issue.status === 'APPROVED' && (
+                    {canAssignIssues && (issue.status === 'APPROVED' || issue.status === 'SUBMITTED' || issue.status === 'UNDER_REVIEW') && (
                       <Button
                         size="sm"
                         variant="outline"
