@@ -158,14 +158,6 @@ export default function IssueDetailPage() {
               <Label className="text-sm font-medium">Description</Label>
               <p className="text-sm text-muted-foreground mt-1">{issue.description}</p>
             </div>
-            <div>
-              <Label className="text-sm font-medium">Expected Result</Label>
-              <p className="text-sm text-muted-foreground mt-1">{issue.expectedResult}</p>
-            </div>
-            <div>
-              <Label className="text-sm font-medium">Actual Result</Label>
-              <p className="text-sm text-muted-foreground mt-1">{issue.actualResult}</p>
-            </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label className="text-sm font-medium">Organization</Label>

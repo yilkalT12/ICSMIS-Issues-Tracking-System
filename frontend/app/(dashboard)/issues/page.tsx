@@ -153,8 +153,8 @@ export default function IssuesPage() {
         ...formData,
         contactName: user?.firstName + ' ' + user?.lastName,
         contactEmail: user?.email,
-        expectedResult: 'N/A',
-        actualResult: 'N/A',
+        expectedResult: formData.description,
+        actualResult: formData.description,
       };
       await api.post('/issues', payload);
       toast({
