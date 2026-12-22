@@ -27,6 +27,7 @@ export default function SystemsPage() {
   const [editSystemData, setEditSystemData] = useState({
     name: '',
     description: '',
+    projectManagerId: '',
   });
   const [editModules, setEditModules] = useState<any[]>([]);
 
@@ -181,6 +182,7 @@ export default function SystemsPage() {
     setEditSystemData({
       name: system.name,
       description: system.description || '',
+      projectManagerId: system.projectManagerId || '',
     });
     // Get modules that belong to this system (modules with name starting with system name)
     const systemModules = modules.filter(m => m.name.startsWith(system.name + ' - '));
@@ -202,6 +204,7 @@ export default function SystemsPage() {
       await api.patch(`/modules/${selectedSystem.id}`, {
         name: editSystemData.name,
         description: editSystemData.description,
+        projectManagerId: editSystemData.projectManagerId || undefined,
       });
 
       // Update existing modules
@@ -624,6 +627,24 @@ export default function SystemsPage() {
                     onChange={(e) => setEditSystemData({ ...editSystemData, description: e.target.value })}
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-project-manager">Project Manager</Label>
+                  <Select
+                    value={editSystemData.projectManagerId}
+                    onValueChange={(value) => setEditSystemData({ ...editSystemData, projectManagerId: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select project manager" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projectManagers.map((manager) => (
+                        <SelectItem key={manager.id} value={manager.id}>
+                          {manager.firstName} {manager.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -690,6 +711,14 @@ export default function SystemsPage() {
                 <div className="space-y-2">
                   <Label>System Code</Label>
                   <p className="text-muted-foreground">{selectedSystem?.code}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Project Manager</Label>
+                  <p className="text-muted-foreground">
+                    {selectedSystem?.projectManagerId 
+                      ? projectManagers.find(pm => pm.id === selectedSystem.projectManagerId)?.firstName + ' ' + projectManagers.find(pm => pm.id === selectedSystem.projectManagerId)?.lastName
+                      : 'Not assigned'}
+                  </p>
                 </div>
                 <div className="space-y-2">
                   <Label>Issues Count</Label>
