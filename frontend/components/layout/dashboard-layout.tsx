@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Header } from './header';
+import { useAuth } from '@/lib/auth-context';
 import {
   LayoutDashboard,
   FileText,
@@ -18,20 +19,25 @@ import {
   Monitor,
 } from 'lucide-react';
 
-const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Issues', href: '/issues', icon: FileText },
-  { name: 'Assignments', href: '/assignments', icon: ClipboardList },
-  { name: 'Users', href: '/users', icon: Users },
-  { name: 'Institutions', href: '/institutions', icon: Building2 },
-  { name: 'Systems', href: '/systems', icon: Monitor },
-  { name: 'Reports', href: '/reports', icon: FileText },
-  { name: 'Settings', href: '/settings', icon: Settings },
+const allNavigation = [
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM', 'INSTITUTION_USER', 'INSTITUTION_HEAD', 'COMMISSIONER'] },
+  { name: 'Issues', href: '/issues', icon: FileText, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM', 'INSTITUTION_USER', 'INSTITUTION_HEAD'] },
+  { name: 'Assignments', href: '/assignments', icon: ClipboardList, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM'] },
+  { name: 'Users', href: '/users', icon: Users, roles: ['SYSTEM_ADMIN'] },
+  { name: 'Institutions', href: '/institutions', icon: Building2, roles: ['SYSTEM_ADMIN'] },
+  { name: 'Systems', href: '/systems', icon: Monitor, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER'] },
+  { name: 'Reports', href: '/reports', icon: FileText, roles: ['SYSTEM_ADMIN', 'COMMISSIONER'] },
+  { name: 'Settings', href: '/settings', icon: Settings, roles: ['SYSTEM_ADMIN'] },
 ];
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const { user } = useAuth();
+
+  const navigation = allNavigation.filter(item => 
+    user && item.roles.includes(user.role)
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">

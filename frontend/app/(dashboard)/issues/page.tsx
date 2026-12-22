@@ -25,6 +25,10 @@ export default function IssuesPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Role-based access control
+  const canCreateIssue = user?.role === 'INSTITUTION_USER' || user?.role === 'INSTITUTION_HEAD' || user?.role === 'SYSTEM_ADMIN';
+  const canViewAllIssues = user?.role === 'SYSTEM_ADMIN' || user?.role === 'PROJECT_MANAGER' || user?.role === 'TRACKING_OFFICER' || user?.role === 'DEVELOPER_TEAM';
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -111,7 +115,24 @@ export default function IssuesPage() {
       if (searchTerm) params.append('search', searchTerm);
 
       const response = await api.get(`/issues?${params.toString()}`);
-      setIssues(response.data.data || []);
+      let filteredIssues = response.data.data || [];
+      
+      // Filter issues based on user role
+      if (user?.role === 'INSTITUTION_USER' || user?.role === 'INSTITUTION_HEAD') {
+        // Institution users can only see their own submitted issues
+        filteredIssues = filteredIssues.filter((issue: any) => issue.submittedById === user.id);
+      } else if (user?.role === 'PROJECT_MANAGER') {
+        // Project managers can see issues assigned to their systems
+        filteredIssues = filteredIssues.filter((issue: any) => issue.projectManagerId === user.id);
+      } else if (user?.role === 'TRACKING_OFFICER') {
+        // Tracking officers can see issues assigned to them
+        filteredIssues = filteredIssues.filter((issue: any) => issue.assignedToId === user.id);
+      } else if (user?.role === 'DEVELOPER_TEAM') {
+        // Developer team can see issues assigned to them
+        filteredIssues = filteredIssues.filter((issue: any) => issue.assignedToId === user.id);
+      }
+      
+      setIssues(filteredIssues);
     } catch (error) {
       toast({
         title: 'Error',
@@ -197,13 +218,14 @@ export default function IssuesPage() {
           <h1 className="text-3xl font-bold">Issues</h1>
           <p className="text-muted-foreground">Manage and track all issues</p>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Issue
-            </Button>
-          </DialogTrigger>
+        {canCreateIssue && (
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Issue
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Create New Issue</DialogTitle>
@@ -363,7 +385,8 @@ export default function IssuesPage() {
               </DialogFooter>
             </form>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        )}
       </div>
 
       {/* Filters */}

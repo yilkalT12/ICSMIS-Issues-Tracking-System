@@ -46,6 +46,9 @@ export default function UsersPage() {
   const [newPassword, setNewPassword] = useState('');
   const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
 
+  // Role-based access control
+  const canManageUsers = user?.role === 'SYSTEM_ADMIN';
+
   const [roleFormData, setRoleFormData] = useState({
     name: '',
     description: '',
@@ -207,13 +210,15 @@ export default function UsersPage() {
           <p className="text-muted-foreground">Manage system users</p>
         </div>
         <div className="flex gap-2">
-          <Dialog open={isCreateRoleDialogOpen} onOpenChange={setIsCreateRoleDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Plus className="mr-2 h-4 w-4" />
-                Create Role
-              </Button>
-            </DialogTrigger>
+          {canManageUsers && (
+            <>
+              <Dialog open={isCreateRoleDialogOpen} onOpenChange={setIsCreateRoleDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create Role
+                  </Button>
+                </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Create New Role</DialogTitle>
@@ -259,10 +264,12 @@ export default function UsersPage() {
               </form>
             </DialogContent>
           </Dialog>
-          <Button onClick={() => router.push('/users/create')}>
-            <Plus className="mr-2 h-4 w-4" />
-            Create User
-          </Button>
+              <Button onClick={() => router.push('/users/create')}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create User
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -302,29 +309,31 @@ export default function UsersPage() {
                     <CardTitle>{user.firstName} {user.lastName}</CardTitle>
                     <CardDescription>{user.email}</CardDescription>
                   </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => {
-                      setSelectedUser(user);
-                      setIsResetPasswordDialogOpen(true);
-                    }}>
-                      <Key className="h-4 w-4" />
-                    </Button>
-                    {user.isActive ? (
-                      <Button variant="ghost" size="icon" onClick={() => handleLockUser(user.id)}>
-                        <Lock className="h-4 w-4" />
+                  {canManageUsers && (
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon" onClick={() => {
+                        setSelectedUser(user);
+                        setIsResetPasswordDialogOpen(true);
+                      }}>
+                        <Key className="h-4 w-4" />
                       </Button>
-                    ) : (
-                      <Button variant="ghost" size="icon" onClick={() => handleUnlockUser(user.id)}>
-                        <Unlock className="h-4 w-4" />
+                      {user.isActive ? (
+                        <Button variant="ghost" size="icon" onClick={() => handleLockUser(user.id)}>
+                          <Lock className="h-4 w-4" />
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="icon" onClick={() => handleUnlockUser(user.id)}>
+                          <Unlock className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="icon" onClick={() => router.push(`/users/edit/${user.id}`)}>
+                        <Edit className="h-4 w-4" />
                       </Button>
-                    )}
-                    <Button variant="ghost" size="icon" onClick={() => router.push(`/users/edit/${user.id}`)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </CardHeader>
               <CardContent>

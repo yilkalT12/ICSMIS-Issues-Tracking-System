@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,12 +10,16 @@ import { Loader2, Download, FileText, BarChart3, PieChart } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ReportsPage() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const [reportType, setReportType] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+
+  // Role-based access control
+  const canViewReports = user?.role === 'SYSTEM_ADMIN' || user?.role === 'COMMISSIONER';
 
   const reportTypes = [
     { value: 'all', label: 'All Issues', icon: FileText },
@@ -85,6 +90,14 @@ export default function ReportsPage() {
       setIsExporting(false);
     }
   };
+
+  if (!canViewReports) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">You don't have permission to view reports</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

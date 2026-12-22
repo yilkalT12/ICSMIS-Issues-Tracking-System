@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +13,7 @@ import { Loader2, Plus, Search, Edit, Trash2, Monitor } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SystemsPage() {
+  const { user } = useAuth();
   const { toast } = useToast();
   const [modules, setModules] = useState<any[]>([]);
   const [issueTypes, setIssueTypes] = useState<any[]>([]);
@@ -24,6 +26,11 @@ export default function SystemsPage() {
   const [selectedSystem, setSelectedSystem] = useState<any>(null);
   const [isSystemDetailDialogOpen, setIsSystemDetailDialogOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+
+  // Role-based access control
+  const canManageSystems = user?.role === 'SYSTEM_ADMIN' || user?.role === 'PROJECT_MANAGER';
+  const canCreateSystem = user?.role === 'SYSTEM_ADMIN';
+  const canCreateIssueType = user?.role === 'SYSTEM_ADMIN';
   const [editSystemData, setEditSystemData] = useState({
     name: '',
     description: '',
@@ -296,13 +303,14 @@ export default function SystemsPage() {
           <p className="text-muted-foreground">Manage systems and issue types</p>
         </div>
         <div className="flex gap-2">
-          <Dialog open={isCreateModuleDialogOpen} onOpenChange={setIsCreateModuleDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Create System
-              </Button>
-            </DialogTrigger>
+          {canCreateSystem && (
+            <Dialog open={isCreateModuleDialogOpen} onOpenChange={setIsCreateModuleDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create System
+                </Button>
+              </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Create New System</DialogTitle>
@@ -431,13 +439,15 @@ export default function SystemsPage() {
               </form>
             </DialogContent>
           </Dialog>
-          <Dialog open={isCreateIssueTypeDialogOpen} onOpenChange={setIsCreateIssueTypeDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Plus className="mr-2 h-4 w-4" />
-                Create Issue Type
-              </Button>
-            </DialogTrigger>
+          )}
+          {canCreateIssueType && (
+            <Dialog open={isCreateIssueTypeDialogOpen} onOpenChange={setIsCreateIssueTypeDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create Issue Type
+                </Button>
+              </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Create New Issue Type</DialogTitle>
@@ -482,6 +492,7 @@ export default function SystemsPage() {
               </form>
             </DialogContent>
           </Dialog>
+          )}
         </div>
       </div>
 
@@ -530,14 +541,18 @@ export default function SystemsPage() {
                         <CardDescription>{module.code}</CardDescription>
                       </div>
                     </div>
-                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDeleteModule(module.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {canManageSystems && (
+                      <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                        <Button variant="ghost" size="icon">
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        {canCreateSystem && (
+                          <Button variant="ghost" size="icon" onClick={() => handleDeleteModule(module.id)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -577,14 +592,16 @@ export default function SystemsPage() {
                       <CardTitle className="text-lg">{issueType.name}</CardTitle>
                       <CardDescription>{issueType.description}</CardDescription>
                     </div>
-                    <div className="flex gap-2">
-                      <Button variant="ghost" size="icon">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDeleteIssueType(issueType.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {canCreateIssueType && (
+                      <div className="flex gap-2">
+                        <Button variant="ghost" size="icon">
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDeleteIssueType(issueType.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent>

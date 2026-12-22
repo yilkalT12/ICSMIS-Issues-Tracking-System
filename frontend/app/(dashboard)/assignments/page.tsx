@@ -15,6 +15,9 @@ export default function AssignmentsPage() {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Role-based access control
+  const canViewAssignments = user?.role === 'SYSTEM_ADMIN' || user?.role === 'PROJECT_MANAGER' || user?.role === 'TRACKING_OFFICER' || user?.role === 'DEVELOPER_TEAM';
+
   useEffect(() => {
     fetchAssignments();
   }, []);
@@ -87,6 +90,14 @@ export default function AssignmentsPage() {
         return null;
     }
   };
+
+  if (!canViewAssignments) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <p className="text-muted-foreground">You don't have permission to view assignments</p>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
