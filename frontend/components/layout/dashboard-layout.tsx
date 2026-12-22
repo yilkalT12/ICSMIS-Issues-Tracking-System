@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 
 const allNavigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM', 'INSTITUTION_USER', 'INSTITUTION_HEAD', 'COMMISSIONER'] },
   { name: 'Issues', href: '/issues', icon: FileText, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM', 'INSTITUTION_USER', 'INSTITUTION_HEAD'] },
   { name: 'Assignments', href: '/assignments', icon: ClipboardList, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM'] },
   { name: 'Performance', href: '/performance', icon: BarChart3, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'COMMISSIONER'] },
@@ -51,8 +50,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <div className="fixed inset-0 bg-gray-600 bg-opacity-75" onClick={() => setSidebarOpen(false)} />
         <div className="fixed inset-y-0 left-0 flex w-64 flex-col bg-white">
           <div className="flex h-16 items-center justify-between px-4">
-            <Link href="/dashboard" className="text-xl font-bold hover:opacity-80 transition-opacity">
-              Dashboard
+            <Link href="/dashboard" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <LayoutDashboard className="h-6 w-6" />
+              <span className="text-xl font-bold">Dashboard</span>
             </Link>
             <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}>
               <X className="h-5 w-5" />
@@ -86,8 +86,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
         <div className="flex flex-col flex-grow bg-white border-r border-gray-200">
           <div className="flex h-16 items-center px-4">
-            <Link href="/dashboard" className="text-xl font-bold hover:opacity-80 transition-opacity">
-              Dashboard
+            <Link href="/dashboard" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <LayoutDashboard className="h-6 w-6" />
+              <span className="text-xl font-bold">Dashboard</span>
             </Link>
           </div>
           <nav className="flex-1 space-y-1 px-2 py-4">
