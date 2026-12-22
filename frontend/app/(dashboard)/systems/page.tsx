@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Loader2, Plus, Search, Edit, Trash2, Monitor } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -14,6 +15,7 @@ export default function SystemsPage() {
   const { toast } = useToast();
   const [modules, setModules] = useState<any[]>([]);
   const [issueTypes, setIssueTypes] = useState<any[]>([]);
+  const [projectManagers, setProjectManagers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreateModuleDialogOpen, setIsCreateModuleDialogOpen] = useState(false);
@@ -31,6 +33,7 @@ export default function SystemsPage() {
   const [moduleFormData, setModuleFormData] = useState({
     name: '',
     description: '',
+    projectManagerId: '',
     modules: [{ name: '', description: '' }],
   });
 
@@ -42,6 +45,7 @@ export default function SystemsPage() {
   useEffect(() => {
     fetchModules();
     fetchIssueTypes();
+    fetchProjectManagers();
   }, []);
 
   const fetchModules = async () => {
@@ -68,6 +72,21 @@ export default function SystemsPage() {
       toast({
         title: 'Error',
         description: 'Failed to fetch issue types',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const fetchProjectManagers = async () => {
+    try {
+      const response = await api.get('/users');
+      // Filter users with PROJECT_MANAGER role
+      const managers = response.data.filter((u: any) => u.role?.name === 'PROJECT_MANAGER');
+      setProjectManagers(managers);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch project managers',
         variant: 'destructive',
       });
     }
@@ -101,7 +120,7 @@ export default function SystemsPage() {
         description: 'System created successfully',
       });
       setIsCreateModuleDialogOpen(false);
-      setModuleFormData({ name: '', description: '', modules: [{ name: '', description: '' }] });
+      setModuleFormData({ name: '', description: '', projectManagerId: '', modules: [{ name: '', description: '' }] });
       fetchModules();
     } catch (error: any) {
       toast({
@@ -306,6 +325,24 @@ export default function SystemsPage() {
                     value={moduleFormData.description}
                     onChange={(e) => setModuleFormData({ ...moduleFormData, description: e.target.value })}
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="projectManagerId">Project Manager</Label>
+                  <Select
+                    value={moduleFormData.projectManagerId}
+                    onValueChange={(value) => setModuleFormData({ ...moduleFormData, projectManagerId: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select project manager" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projectManagers.map((manager) => (
+                        <SelectItem key={manager.id} value={manager.id}>
+                          {manager.firstName} {manager.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-4">
