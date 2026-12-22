@@ -755,7 +755,6 @@ export class IssuesService {
       totalAssigned,
       completedIssues,
       overdueIssues,
-      avgCompletionTime,
       issuesByStatus,
       issuesByPriority,
       recentActivity,
@@ -763,12 +762,6 @@ export class IssuesService {
       this.prisma.issue.count({ where }),
       this.prisma.issue.count({ where: { ...where, status: { in: [IssueStatus.VERIFIED, IssueStatus.CLOSED] } } }),
       this.prisma.issue.count({ where: { ...where, isOverdue: true } }),
-      this.prisma.issue.aggregate({
-        where: { ...where, actualCompletionDate: { not: null } },
-        _avg: {
-          // Calculate average time between createdAt and actualCompletionDate
-        },
-      }),
       this.prisma.issue.groupBy({
         by: ['status'],
         where,
@@ -806,7 +799,8 @@ export class IssuesService {
     let avgHours = 0;
     if (issuesWithCompletionTime.length > 0) {
       const totalHours = issuesWithCompletionTime.reduce((sum, issue) => {
-        const diff = new Date(issue.actualCompletionDate!).getTime() - new Date(issue.createdAt).getTime();
+        if (!issue.actualCompletionDate) return sum;
+        const diff = new Date(issue.actualCompletionDate).getTime() - new Date(issue.createdAt).getTime();
         return sum + (diff / (1000 * 60 * 60));
       }, 0);
       avgHours = totalHours / issuesWithCompletionTime.length;
