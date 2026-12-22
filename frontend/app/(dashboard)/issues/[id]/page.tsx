@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { Loader2, ArrowLeft, CheckCircle, XCircle, Clock, Send, Play, Flag } from 'lucide-react';
+import { Loader2, ArrowLeft, CheckCircle, XCircle, Clock, Send, Play, Flag, Shield } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,10 +27,13 @@ export default function IssueDetailPage() {
   const [isSendToDeveloperDialogOpen, setIsSendToDeveloperDialogOpen] = useState(false);
   const [isStartTaskDialogOpen, setIsStartTaskDialogOpen] = useState(false);
   const [isFinishTaskDialogOpen, setIsFinishTaskDialogOpen] = useState(false);
+  const [isVerifyDialogOpen, setIsVerifyDialogOpen] = useState(false);
   const [additionalInfo, setAdditionalInfo] = useState('');
   const [taskDetails, setTaskDetails] = useState('');
   const [completionNotes, setCompletionNotes] = useState('');
   const [actualHours, setActualHours] = useState('');
+  const [verificationNotes, setVerificationNotes] = useState('');
+  const [isAccepted, setIsAccepted] = useState(true);
 
   useEffect(() => {
     fetchIssue();
@@ -160,6 +163,32 @@ export default function IssueDetailPage() {
       toast({
         title: 'Error',
         description: error.response?.data?.message || 'Failed to finish task',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerify = async () => {
+    setIsSubmitting(true);
+    try {
+      await api.post(`/issues/${issueId}/verify`, {
+        verificationNotes,
+        isAccepted,
+      });
+      toast({
+        title: 'Success',
+        description: isAccepted ? 'Issue verified and accepted' : 'Issue verification rejected',
+      });
+      setIsVerifyDialogOpen(false);
+      setVerificationNotes('');
+      setIsAccepted(true);
+      fetchIssue();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to verify issue',
         variant: 'destructive',
       });
     } finally {
@@ -495,6 +524,84 @@ export default function IssueDetailPage() {
                         </>
                       ) : (
                         'Finish & Send for Verification'
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
+
+            {(user?.role === 'PROJECT_MANAGER' || user?.role === 'INSTITUTION_USER' || user?.role === 'SYSTEM_ADMIN') && issue.status === 'UNDER_VERIFICATION' && (
+              <Dialog open={isVerifyDialogOpen} onOpenChange={setIsVerifyDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="w-full bg-green-600 hover:bg-green-700">
+                    <Shield className="mr-2 h-4 w-4" />
+                    Verify Resolution
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Verify Issue Resolution</DialogTitle>
+                    <DialogDescription>
+                      Review the completed work and decide whether to accept or reject the resolution
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="rounded-md bg-muted p-4 text-sm">
+                      <p className="font-medium mb-2">Completion Details:</p>
+                      <p className="text-muted-foreground">
+                        {issue.comments?.filter((c: any) => c.content.includes('Task completed')).slice(-1)[0]?.content || 'No completion notes available'}
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Verification Decision</Label>
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          variant={isAccepted ? 'default' : 'outline'}
+                          className={isAccepted ? 'bg-green-600 hover:bg-green-700' : ''}
+                          onClick={() => setIsAccepted(true)}
+                        >
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                          Accept
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={!isAccepted ? 'destructive' : 'outline'}
+                          onClick={() => setIsAccepted(false)}
+                        >
+                          <XCircle className="mr-2 h-4 w-4" />
+                          Reject
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="verificationNotes">Verification Notes</Label>
+                      <Textarea
+                        id="verificationNotes"
+                        value={verificationNotes}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setVerificationNotes(e.target.value)}
+                        placeholder="Provide feedback on the resolution..."
+                        rows={4}
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsVerifyDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={handleVerify}
+                      disabled={isSubmitting}
+                      className={isAccepted ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Verifying...
+                        </>
+                      ) : (
+                        isAccepted ? 'Accept Resolution' : 'Reject Resolution'
                       )}
                     </Button>
                   </DialogFooter>

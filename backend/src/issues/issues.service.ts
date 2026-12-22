@@ -619,7 +619,21 @@ export class IssuesService {
         data: {
           userId: issue.projectManagerId,
           title: 'Task Completed - Ready for Verification',
-          message: `Issue ${issue.trackingNumber} has been completed and is ready for verification${isOverdue ? ' (OVERDUE)' : ''}`,
+          message: `Issue ${issue.trackingNumber} has been completed and is ready for verification${isOverdue ? ' (OVERDUE)' : ''}. Completion Notes: ${completionNotes || 'N/A'}${actualHours ? ` | Hours: ${actualHours}` : ''}`,
+          type: 'STATUS_CHANGE',
+          issueId: id,
+          isRead: false,
+        },
+      });
+    }
+
+    // Create notification for issue creator
+    if (issue.submittedById) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.submittedById,
+          title: 'Issue Resolution Ready for Review',
+          message: `Your issue ${issue.trackingNumber} has been resolved and is ready for your review. Please verify if the solution meets your requirements.${isOverdue ? ' (Note: This was completed after SLA deadline)' : ''}`,
           type: 'STATUS_CHANGE',
           issueId: id,
           isRead: false,
@@ -639,6 +653,85 @@ export class IssuesService {
           isRead: false,
         },
       });
+    }
+
+    return updatedIssue;
+  }
+
+  async verifyIssue(id: string, userId: string, userRole: string, verificationNotes?: string, isAccepted?: boolean) {
+    const issue = await this.findOne(id);
+    
+    if (issue.status !== IssueStatus.UNDER_VERIFICATION) {
+      throw new ForbiddenException('Issue must be under verification to verify');
+    }
+
+    const isProjectManager = userRole === 'PROJECT_MANAGER' || userRole === 'SYSTEM_ADMIN';
+    const isIssueCreator = issue.submittedById === userId;
+
+    if (!isProjectManager && !isIssueCreator) {
+      throw new ForbiddenException('Only project manager or issue creator can verify');
+    }
+
+    const newStatus = isAccepted ? IssueStatus.VERIFIED : IssueStatus.UNDER_IMPLEMENTATION;
+    const newDevStatus = isAccepted ? DevelopmentStatus.COMPLETED : DevelopmentStatus.IN_PROGRESS;
+
+    const updatedIssue = await this.prisma.issue.update({
+      where: { id },
+      data: {
+        status: newStatus,
+        developmentStatus: newDevStatus,
+      },
+      include: {
+        institution: true,
+        department: true,
+        module: true,
+        issueType: true,
+        category: true,
+        submittedBy: true,
+        assignedTo: true,
+        projectManager: true,
+      },
+    });
+
+    // Create verification record
+    await this.prisma.issueVerification.create({
+      data: {
+        issueId: id,
+        verifiedById: userId,
+        result: isAccepted ? 'PASSED' : 'FAILED',
+        comments: verificationNotes,
+      },
+    });
+
+    // Create comment
+    await this.prisma.issueComment.create({
+      data: {
+        issueId: id,
+        userId,
+        content: `Issue ${isAccepted ? 'ACCEPTED' : 'REJECTED'} for verification. Notes: ${verificationNotes || 'N/A'}`,
+      },
+    });
+
+    await this.createStatusHistory(id, issue.status, newStatus, userId, `Verification ${isAccepted ? 'accepted' : 'rejected'}`);
+    await this.createActivityLog(id, userId, 'ISSUE_VERIFIED', 'Issue', id, issue, updatedIssue);
+
+    // Create notifications
+    const notificationUsers = [issue.projectManagerId, issue.submittedById, issue.assignedToId].filter(Boolean);
+    const uniqueUsers = [...new Set(notificationUsers)];
+
+    for (const notifyUserId of uniqueUsers) {
+      if (notifyUserId !== userId) {
+        await this.prisma.notification.create({
+          data: {
+            userId: notifyUserId,
+            title: `Issue ${isAccepted ? 'Verified' : 'Verification Rejected'}`,
+            message: `Issue ${issue.trackingNumber} has been ${isAccepted ? 'verified and accepted' : 'rejected during verification'}. Notes: ${verificationNotes || 'N/A'}`,
+            type: 'STATUS_CHANGE',
+            issueId: id,
+            isRead: false,
+          },
+        });
+      }
     }
 
     return updatedIssue;

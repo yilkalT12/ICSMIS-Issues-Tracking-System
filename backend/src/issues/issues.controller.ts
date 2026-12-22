@@ -114,4 +114,12 @@ export class IssuesController {
   finishTask(@Param('id') id: string, @Body() body: { completionNotes?: string; actualHours?: number }, @Request() req) {
     return this.issuesService.finishTask(id, req.user.id, body.completionNotes, body.actualHours);
   }
+
+  @Post(':id/verify')
+  @Roles('PROJECT_MANAGER', 'INSTITUTION_USER', 'SYSTEM_ADMIN')
+  @ApiOperation({ summary: 'Verify completed issue (accept or reject)' })
+  @ApiResponse({ status: 200, description: 'Issue verified successfully' })
+  verifyIssue(@Param('id') id: string, @Body() body: { verificationNotes?: string; isAccepted?: boolean }, @Request() req) {
+    return this.issuesService.verifyIssue(id, req.user.id, req.user.role, body.verificationNotes, body.isAccepted);
+  }
 }
