@@ -17,12 +17,14 @@ import {
   X,
   ClipboardList,
   Monitor,
+  BarChart3,
 } from 'lucide-react';
 
 const allNavigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM', 'INSTITUTION_USER', 'INSTITUTION_HEAD', 'COMMISSIONER'] },
   { name: 'Issues', href: '/issues', icon: FileText, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM', 'INSTITUTION_USER', 'INSTITUTION_HEAD'] },
   { name: 'Assignments', href: '/assignments', icon: ClipboardList, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM'] },
+  { name: 'Performance', href: '/performance', icon: BarChart3, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM', 'INSTITUTION_USER'] },
   { name: 'Users', href: '/users', icon: Users, roles: ['SYSTEM_ADMIN'] },
   { name: 'Institutions', href: '/institutions', icon: Building2, roles: ['SYSTEM_ADMIN'] },
   { name: 'Systems', href: '/systems', icon: Monitor, roles: ['SYSTEM_ADMIN', 'PROJECT_MANAGER'] },

@@ -122,4 +122,11 @@ export class IssuesController {
   verifyIssue(@Param('id') id: string, @Body() body: { verificationNotes?: string; isAccepted?: boolean }, @Request() req) {
     return this.issuesService.verifyIssue(id, req.user.id, req.user.role, body.verificationNotes, body.isAccepted);
   }
+
+  @Get('performance/dashboard')
+  @ApiOperation({ summary: 'Get performance dashboard statistics' })
+  @ApiResponse({ status: 200, description: 'Performance dashboard retrieved' })
+  getPerformanceDashboard(@Request() req) {
+    return this.issuesService.getPerformanceDashboard(req.user.id, req.user.role);
+  }
 }

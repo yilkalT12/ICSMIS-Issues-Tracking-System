@@ -737,6 +737,99 @@ export class IssuesService {
     return updatedIssue;
   }
 
+  async getPerformanceDashboard(userId: string, userRole: string) {
+    const where: any = {};
+
+    if (userRole === 'TRACKING_OFFICER') {
+      where.assignedToId = userId;
+    } else if (userRole === 'PROJECT_MANAGER') {
+      where.projectManagerId = userId;
+    } else if (userRole === 'INSTITUTION_USER') {
+      const user = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (user?.institutionId) {
+        where.institutionId = user.institutionId;
+      }
+    }
+
+    const [
+      totalAssigned,
+      completedIssues,
+      overdueIssues,
+      avgCompletionTime,
+      issuesByStatus,
+      issuesByPriority,
+      recentActivity,
+    ] = await Promise.all([
+      this.prisma.issue.count({ where }),
+      this.prisma.issue.count({ where: { ...where, status: { in: [IssueStatus.VERIFIED, IssueStatus.CLOSED] } } }),
+      this.prisma.issue.count({ where: { ...where, isOverdue: true } }),
+      this.prisma.issue.aggregate({
+        where: { ...where, actualCompletionDate: { not: null } },
+        _avg: {
+          // Calculate average time between createdAt and actualCompletionDate
+        },
+      }),
+      this.prisma.issue.groupBy({
+        by: ['status'],
+        where,
+        _count: { id: true },
+      }),
+      this.prisma.issue.groupBy({
+        by: ['priority'],
+        where,
+        _count: { id: true },
+      }),
+      this.prisma.issue.findMany({
+        where,
+        include: {
+          submittedBy: { select: { id: true, firstName: true, lastName: true } },
+          assignedTo: { select: { id: true, firstName: true, lastName: true } },
+          projectManager: { select: { id: true, firstName: true, lastName: true } },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: 10,
+      }),
+    ]);
+
+    // Calculate completion rate
+    const completionRate = totalAssigned > 0 ? (completedIssues / totalAssigned) * 100 : 0;
+
+    // Calculate average completion time in hours
+    const issuesWithCompletionTime = await this.prisma.issue.findMany({
+      where: { ...where, actualCompletionDate: { not: null } },
+      select: {
+        createdAt: true,
+        actualCompletionDate: true,
+      },
+    });
+
+    let avgHours = 0;
+    if (issuesWithCompletionTime.length > 0) {
+      const totalHours = issuesWithCompletionTime.reduce((sum, issue) => {
+        const diff = new Date(issue.actualCompletionDate!).getTime() - new Date(issue.createdAt).getTime();
+        return sum + (diff / (1000 * 60 * 60));
+      }, 0);
+      avgHours = totalHours / issuesWithCompletionTime.length;
+    }
+
+    return {
+      totalAssigned,
+      completedIssues,
+      overdueIssues,
+      completionRate: Math.round(completionRate * 100) / 100,
+      avgCompletionTimeHours: Math.round(avgHours * 100) / 100,
+      issuesByStatus: issuesByStatus.map(item => ({
+        status: item.status,
+        count: item._count.id,
+      })),
+      issuesByPriority: issuesByPriority.map(item => ({
+        priority: item.priority,
+        count: item._count.id,
+      })),
+      recentActivity,
+    };
+  }
+
   private async generateTrackingNumber(): Promise<string> {
     const year = new Date().getFullYear();
     const count = await this.prisma.issue.count({
