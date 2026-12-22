@@ -33,7 +33,7 @@ export class UsersController {
   }
 
   @Get()
-  @Roles('SYSTEM_ADMIN', 'PROJECT_MANAGER', 'COMMISSIONER')
+  @Roles('SYSTEM_ADMIN', 'PROJECT_MANAGER', 'COMMISSIONER', 'TRACKING_OFFICER', 'DEVELOPER_TEAM', 'INSTITUTION_USER', 'INSTITUTION_HEAD')
   @ApiOperation({ summary: 'Get all users' })
   @ApiResponse({ status: 200, description: 'Users retrieved successfully' })
   findAll() {
