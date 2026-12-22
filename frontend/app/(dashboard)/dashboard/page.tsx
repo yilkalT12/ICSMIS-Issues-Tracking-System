@@ -64,14 +64,20 @@ export default function DashboardPage() {
   }, [canAssignIssues]);
 
   const handleAssignIssue = async () => {
-    if (!selectedIssue || !selectedOfficer) return;
+    console.log('handleAssignIssue called', { selectedIssue, selectedOfficer });
+    if (!selectedIssue || !selectedOfficer) {
+      console.log('Missing data:', { selectedIssue: !!selectedIssue, selectedOfficer: !!selectedOfficer });
+      return;
+    }
 
     setIsSubmitting(true);
     try {
-      await api.post('/assignments', {
+      console.log('Sending assignment request...');
+      const response = await api.post('/assignments', {
         issueId: selectedIssue.id,
         assignedToId: selectedOfficer,
       });
+      console.log('Assignment response:', response.data);
       toast({
         title: 'Success',
         description: 'Issue assigned successfully',
@@ -276,7 +282,7 @@ export default function DashboardPage() {
             }}>
               Cancel
             </Button>
-            <Button onClick={handleAssignIssue} disabled={isSubmitting || !selectedOfficer}>
+            <Button onClick={handleAssignIssue} disabled={isSubmitting || !selectedOfficer || selectedOfficer === 'none'}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
