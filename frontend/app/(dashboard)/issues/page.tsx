@@ -32,7 +32,8 @@ export default function IssuesPage() {
     systemId: '',
     moduleId: '',
     issueTypeId: '',
-    contactPhone: '',
+    organizationName: 'FCSC',
+    projectManagerName: '',
     expectedCompletionDate: '',
   });
 
@@ -116,7 +117,8 @@ export default function IssuesPage() {
         systemId: '',
         moduleId: '',
         issueTypeId: '',
-        contactPhone: '',
+        organizationName: 'FCSC',
+        projectManagerName: '',
         expectedCompletionDate: '',
       });
       fetchIssues();
@@ -276,11 +278,21 @@ export default function IssuesPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="contactPhone">Contact Phone (Optional)</Label>
+                  <Label htmlFor="organizationName">Organization Name</Label>
                   <Input
-                    id="contactPhone"
-                    value={formData.contactPhone}
-                    onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
+                    id="organizationName"
+                    value={formData.organizationName}
+                    onChange={(e) => setFormData({ ...formData, organizationName: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="projectManagerName">Project Manager Name</Label>
+                  <Input
+                    id="projectManagerName"
+                    value={formData.projectManagerName}
+                    onChange={(e) => setFormData({ ...formData, projectManagerName: e.target.value })}
+                    required
                   />
                 </div>
               </div>
