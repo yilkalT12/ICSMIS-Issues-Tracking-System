@@ -80,12 +80,16 @@ export default function IssuesPage() {
   };
 
   const handleSystemChange = (systemId: string) => {
-    setFormData({ ...formData, moduleId: '', systemId });
+    setFormData({ ...formData, moduleId: '', systemId, projectManagerId: '' });
     // Find modules for this system
     const system = systems.find(s => s.id === systemId);
     if (system) {
       const modules = systems.filter(m => m.name.startsWith(system.name + ' - '));
       setSelectedSystemModules(modules);
+      // Auto-assign project manager from system
+      if (system.projectManagerId) {
+        setFormData(prev => ({ ...prev, projectManagerId: system.projectManagerId }));
+      }
     } else {
       setSelectedSystemModules([]);
     }
@@ -318,9 +322,10 @@ export default function IssuesPage() {
                   <Select
                     value={formData.projectManagerId}
                     onValueChange={(value) => setFormData({ ...formData, projectManagerId: value })}
+                    disabled={!formData.systemId}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select project manager" />
+                      <SelectValue placeholder={formData.systemId ? "Select project manager" : "Select system first"} />
                     </SelectTrigger>
                     <SelectContent>
                       {projectManagers.map((manager) => (
