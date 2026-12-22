@@ -26,12 +26,10 @@ export class CreateUserDto {
 
   @ApiProperty({ example: 'uuid', required: false })
   @IsOptional()
-  @IsUUID()
   institutionId?: string;
 
   @ApiProperty({ example: 'uuid', required: false })
   @IsOptional()
-  @IsUUID()
   departmentId?: string;
 
   @ApiProperty({ example: 'uuid' })

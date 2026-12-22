@@ -20,11 +20,16 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
 
+    const data: any = { ...createUserDto, password: hashedPassword };
+    if (!createUserDto.institutionId) {
+      delete data.institutionId;
+    }
+    if (!createUserDto.departmentId) {
+      delete data.departmentId;
+    }
+
     return this.prisma.user.create({
-      data: {
-        ...createUserDto,
-        password: hashedPassword,
-      },
+      data,
       include: {
         role: true,
         institution: true,
