@@ -117,7 +117,15 @@ export default function IssuesPage() {
     setIsSubmitting(true);
 
     try {
-      await api.post('/issues', formData);
+      const payload = {
+        ...formData,
+        projectManagerId: formData.projectManagerName || undefined,
+        contactName: user?.firstName + ' ' + user?.lastName,
+        contactEmail: user?.email,
+        expectedResult: 'N/A',
+        actualResult: 'N/A',
+      };
+      await api.post('/issues', payload);
       toast({
         title: 'Success',
         description: 'Issue created successfully',

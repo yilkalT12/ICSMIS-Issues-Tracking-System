@@ -53,4 +53,14 @@ export class CreateIssueDto {
   @IsOptional()
   @IsDateString()
   expectedCompletionDate?: string;
+
+  @ApiProperty({ example: 'FCSC', required: false })
+  @IsOptional()
+  @IsString()
+  organizationName?: string;
+
+  @ApiProperty({ example: 'uuid', required: false })
+  @IsOptional()
+  @IsUUID()
+  projectManagerId?: string;
 }
