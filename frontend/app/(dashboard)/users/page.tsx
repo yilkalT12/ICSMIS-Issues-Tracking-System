@@ -21,7 +21,6 @@ interface User {
   isActive: boolean;
   role?: { name: string };
   institution?: { name: string };
-  department?: { name: string };
   createdAt: string;
 }
 
@@ -254,7 +253,6 @@ export default function UsersPage() {
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <span>Role: {user.role?.name || 'N/A'}</span>
                   <span>Institution: {user.institution?.name || 'N/A'}</span>
-                  <span>Department: {user.department?.name || 'N/A'}</span>
                 </div>
               </CardContent>
             </Card>
