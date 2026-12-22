@@ -568,6 +568,82 @@ export class IssuesService {
     return updatedIssue;
   }
 
+  async finishTask(id: string, userId: string, completionNotes?: string, actualHours?: number) {
+    const issue = await this.findOne(id);
+    
+    if (issue.status !== IssueStatus.UNDER_IMPLEMENTATION) {
+      throw new ForbiddenException('Issue must be under implementation to finish task');
+    }
+
+    const now = new Date();
+    const slaDeadline = issue.slaDeadline ? new Date(issue.slaDeadline) : null;
+    const isOverdue = slaDeadline ? now > slaDeadline : false;
+
+    const updatedIssue = await this.prisma.issue.update({
+      where: { id },
+      data: {
+        status: IssueStatus.UNDER_VERIFICATION,
+        developmentStatus: DevelopmentStatus.COMPLETED,
+        actualCompletionDate: now,
+        isOverdue,
+      },
+      include: {
+        institution: true,
+        department: true,
+        module: true,
+        issueType: true,
+        category: true,
+        submittedBy: true,
+        assignedTo: true,
+        projectManager: true,
+      },
+    });
+
+    // Create comment with completion notes
+    if (completionNotes) {
+      await this.prisma.issueComment.create({
+        data: {
+          issueId: id,
+          userId,
+          content: `Task completed. Notes: ${completionNotes}${actualHours ? ` | Actual Hours: ${actualHours}` : ''}`,
+        },
+      });
+    }
+
+    await this.createStatusHistory(id, issue.status, IssueStatus.UNDER_VERIFICATION, userId, 'Task finished');
+    await this.createActivityLog(id, userId, 'TASK_FINISHED', 'Issue', id, issue, updatedIssue);
+
+    // Create notification for project manager
+    if (issue.projectManagerId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.projectManagerId,
+          title: 'Task Completed - Ready for Verification',
+          message: `Issue ${issue.trackingNumber} has been completed and is ready for verification${isOverdue ? ' (OVERDUE)' : ''}`,
+          type: 'STATUS_CHANGE',
+          issueId: id,
+          isRead: false,
+        },
+      });
+    }
+
+    // Create notification for tracking officer if different from project manager
+    if (issue.assignedToId && issue.assignedToId !== issue.projectManagerId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.assignedToId,
+          title: 'Task Completed',
+          message: `Issue ${issue.trackingNumber} has been completed and sent for verification`,
+          type: 'STATUS_CHANGE',
+          issueId: id,
+          isRead: false,
+        },
+      });
+    }
+
+    return updatedIssue;
+  }
+
   private async generateTrackingNumber(): Promise<string> {
     const year = new Date().getFullYear();
     const count = await this.prisma.issue.count({

@@ -106,4 +106,12 @@ export class IssuesController {
   startTask(@Param('id') id: string, @Body() body: { taskDetails?: string }, @Request() req) {
     return this.issuesService.startTask(id, req.user.id, body.taskDetails);
   }
+
+  @Post(':id/finish-task')
+  @Roles('DEVELOPER_TEAM', 'TRACKING_OFFICER')
+  @ApiOperation({ summary: 'Finish task and send to project manager for verification' })
+  @ApiResponse({ status: 200, description: 'Task finished successfully' })
+  finishTask(@Param('id') id: string, @Body() body: { completionNotes?: string; actualHours?: number }, @Request() req) {
+    return this.issuesService.finishTask(id, req.user.id, body.completionNotes, body.actualHours);
+  }
 }

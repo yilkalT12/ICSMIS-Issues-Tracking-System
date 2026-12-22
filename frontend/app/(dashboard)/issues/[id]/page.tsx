@@ -8,10 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { Loader2, ArrowLeft, CheckCircle, XCircle, Clock, Send, Play } from 'lucide-react';
+import { Loader2, ArrowLeft, CheckCircle, XCircle, Clock, Send, Play, Flag } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 
 export default function IssueDetailPage() {
   const { user } = useAuth();
@@ -25,8 +26,11 @@ export default function IssueDetailPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSendToDeveloperDialogOpen, setIsSendToDeveloperDialogOpen] = useState(false);
   const [isStartTaskDialogOpen, setIsStartTaskDialogOpen] = useState(false);
+  const [isFinishTaskDialogOpen, setIsFinishTaskDialogOpen] = useState(false);
   const [additionalInfo, setAdditionalInfo] = useState('');
   const [taskDetails, setTaskDetails] = useState('');
+  const [completionNotes, setCompletionNotes] = useState('');
+  const [actualHours, setActualHours] = useState('');
 
   useEffect(() => {
     fetchIssue();
@@ -130,6 +134,32 @@ export default function IssueDetailPage() {
       toast({
         title: 'Error',
         description: error.response?.data?.message || 'Failed to start task',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleFinishTask = async () => {
+    setIsSubmitting(true);
+    try {
+      await api.post(`/issues/${issueId}/finish-task`, {
+        completionNotes,
+        actualHours: actualHours ? parseFloat(actualHours) : undefined,
+      });
+      toast({
+        title: 'Success',
+        description: 'Task finished and sent to project manager for verification',
+      });
+      setIsFinishTaskDialogOpen(false);
+      setCompletionNotes('');
+      setActualHours('');
+      fetchIssue();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to finish task',
         variant: 'destructive',
       });
     } finally {
@@ -399,6 +429,72 @@ export default function IssueDetailPage() {
                         </>
                       ) : (
                         'Start Task'
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
+
+            {(user?.role === 'DEVELOPER_TEAM' || user?.role === 'TRACKING_OFFICER') && issue.status === 'UNDER_IMPLEMENTATION' && (
+              <Dialog open={isFinishTaskDialogOpen} onOpenChange={setIsFinishTaskDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="w-full">
+                    <Flag className="mr-2 h-4 w-4" />
+                    Finish Task
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Finish Task</DialogTitle>
+                    <DialogDescription>
+                      Provide completion notes and actual hours spent. This will send the issue to the project manager for verification.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="completionNotes">Completion Notes</Label>
+                      <Textarea
+                        id="completionNotes"
+                        value={completionNotes}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCompletionNotes(e.target.value)}
+                        placeholder="Describe what was implemented, any challenges faced, or important notes for verification..."
+                        rows={4}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="actualHours">Actual Hours Spent</Label>
+                      <Input
+                        id="actualHours"
+                        type="number"
+                        step="0.5"
+                        value={actualHours}
+                        onChange={(e) => setActualHours(e.target.value)}
+                        placeholder="Enter hours spent on this task"
+                      />
+                    </div>
+                    {issue.slaDeadline && (
+                      <div className="rounded-md bg-muted p-3 text-sm">
+                        <p className="font-medium">SLA Deadline</p>
+                        <p className={new Date(issue.slaDeadline) < new Date() ? 'text-red-600' : 'text-green-600'}>
+                          {new Date(issue.slaDeadline).toLocaleString()}
+                          {new Date(issue.slaDeadline) < new Date() && ' (OVERDUE)'}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsFinishTaskDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button onClick={handleFinishTask} disabled={isSubmitting}>
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Finishing...
+                        </>
+                      ) : (
+                        'Finish & Send for Verification'
                       )}
                     </Button>
                   </DialogFooter>
