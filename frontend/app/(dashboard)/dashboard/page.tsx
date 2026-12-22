@@ -24,7 +24,7 @@ export default function DashboardPage() {
   const [selectedOfficer, setSelectedOfficer] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const canAssignIssues = user?.role === 'PROJECT_MANAGER' || user?.role === 'SYSTEM_ADMIN';
+  const canAssignIssues = user?.role === 'PROJECT_MANAGER';
 
   useEffect(() => {
     const fetchData = async () => {
