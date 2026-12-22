@@ -34,7 +34,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           <Menu className="h-5 w-5" />
         </Button>
         <h2 className="text-lg font-semibold text-white">
-          ICSMIS Issues Tracking System
+          Issues Tracking System
         </h2>
       </div>
 
