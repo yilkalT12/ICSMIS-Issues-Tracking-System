@@ -207,20 +207,23 @@ model User {
   assignments         IssueAssignment[]    @relation("AssignedTo")
   assignedByMe        IssueAssignment[]    @relation("AssignedBy")
   reportHistory       ReportHistory[]
+  managedModules      IcsMisModule[]       @relation("ModuleProjectManager")
 
   @@map("users")
 }
 
 model IcsMisModule {
-  id          String   @id @default(uuid())
-  name        String   @unique
-  code        String   @unique
-  description String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String   @id @default(uuid())
+  name              String   @unique
+  code              String   @unique
+  description       String?
+  projectManagerId  String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  issues Issue[]
+  projectManager    User?    @relation("ModuleProjectManager", fields: [projectManagerId], references: [id])
+  issues            Issue[]
 
   @@map("icsmis_modules")
 }

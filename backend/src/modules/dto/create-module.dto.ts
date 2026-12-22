@@ -1,4 +1,4 @@
-import { IsString, IsOptional } from 'class-validator';
+import { IsString, IsOptional, IsUUID } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateModuleDto {
@@ -15,4 +15,9 @@ export class CreateModuleDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  @ApiProperty({ example: 'uuid', required: false })
+  @IsOptional()
+  @IsUUID()
+  projectManagerId?: string;
 }

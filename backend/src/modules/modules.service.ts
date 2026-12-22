@@ -34,6 +34,14 @@ export class ModulesService {
   async findAll() {
     return this.prisma.icsMisModule.findMany({
       include: {
+        projectManager: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
         _count: { select: { issues: true } },
       },
       orderBy: { name: 'asc' },
@@ -44,6 +52,14 @@ export class ModulesService {
     const module = await this.prisma.icsMisModule.findUnique({
       where: { id },
       include: {
+        projectManager: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
         _count: { select: { issues: true } },
       },
     });
