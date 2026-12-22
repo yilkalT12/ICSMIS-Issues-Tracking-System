@@ -186,11 +186,31 @@ export default function IssueDetailPage() {
                 <p className="text-sm text-muted-foreground mt-1">
                   {issue.submittedBy ? `${issue.submittedBy.firstName} ${issue.submittedBy.lastName}` : 'N/A'}
                 </p>
+                {issue.submittedBy?.email && (
+                  <p className="text-xs text-muted-foreground">{issue.submittedBy.email}</p>
+                )}
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Contact Information</Label>
+                <p className="text-sm text-muted-foreground mt-1">{issue.contactName}</p>
+                <p className="text-xs text-muted-foreground">{issue.contactEmail}</p>
+                {issue.contactPhone && (
+                  <p className="text-xs text-muted-foreground">{issue.contactPhone}</p>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="text-sm font-medium">Institution</Label>
+                <p className="text-sm text-muted-foreground mt-1">{issue.institution?.name || 'N/A'}</p>
               </div>
               <div>
                 <Label className="text-sm font-medium">Created Date</Label>
                 <p className="text-sm text-muted-foreground mt-1">
                   {new Date(issue.createdAt).toLocaleDateString()}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {new Date(issue.createdAt).toLocaleTimeString()}
                 </p>
               </div>
             </div>

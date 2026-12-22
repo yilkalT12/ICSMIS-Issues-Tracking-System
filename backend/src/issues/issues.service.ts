@@ -72,7 +72,23 @@ export class IssuesService {
         module: true,
         issueType: true,
         category: true,
-        submittedBy: true,
+        submittedBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+          },
+        },
+        projectManager: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
       },
     });
 
@@ -268,7 +284,8 @@ export class IssuesService {
         module: true,
         issueType: true,
         category: true,
-        submittedBy: { select: { id: true, firstName: true, lastName: true, email: true } },
+        submittedBy: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
+        projectManager: { select: { id: true, firstName: true, lastName: true, email: true } },
         reviewedBy: { select: { id: true, firstName: true, lastName: true } },
         approvedBy: { select: { id: true, firstName: true, lastName: true } },
         assignedTo: { select: { id: true, firstName: true, lastName: true } },
