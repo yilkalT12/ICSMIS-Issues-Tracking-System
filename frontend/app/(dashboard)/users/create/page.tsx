@@ -26,14 +26,22 @@ interface Institution {
   code: string;
 }
 
+interface System {
+  id: string;
+  name: string;
+  code: string;
+}
+
 export default function CreateUserPage() {
   const { toast } = useToast();
   const router = useRouter();
   const { user } = useAuth();
   const [roles, setRoles] = useState<Role[]>([]);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [systems, setSystems] = useState<System[]>([]);
   const [rolesLoading, setRolesLoading] = useState(false);
   const [institutionsLoading, setInstitutionsLoading] = useState(false);
+  const [systemsLoading, setSystemsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -43,6 +51,7 @@ export default function CreateUserPage() {
     lastName: '',
     roleId: '',
     institutionId: '',
+    systemId: '',
   });
 
   useEffect(() => {
@@ -85,6 +94,32 @@ export default function CreateUserPage() {
       setInstitutionsLoading(false);
     }
   };
+
+  const fetchSystems = async () => {
+    try {
+      setSystemsLoading(true);
+      const response = await api.get('/modules');
+      setSystems(response.data);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch systems',
+        variant: 'destructive',
+      });
+    } finally {
+      setSystemsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const selectedRole = roles.find(r => r.id === formData.roleId);
+    if (selectedRole?.name === 'TRACKING_OFFICER') {
+      fetchSystems();
+    } else {
+      setSystems([]);
+      setFormData(prev => ({ ...prev, systemId: '' }));
+    }
+  }, [formData.roleId, roles]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,6 +254,31 @@ export default function CreateUserPage() {
                 </SelectContent>
               </Select>
             </div>
+
+            {roles.find(r => r.id === formData.roleId)?.name === 'TRACKING_OFFICER' && (
+              <div className="space-y-2">
+                <Label htmlFor="systemId">System (for issue assignment)</Label>
+                <Select
+                  value={formData.systemId}
+                  onValueChange={(value) => setFormData({ ...formData, systemId: value })}
+                  disabled={systemsLoading}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={systemsLoading ? "Loading systems..." : "Select a system"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {systems.map((system) => (
+                      <SelectItem key={system.id} value={system.id}>
+                        {system.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  This system will be used for assigning issues to this tracking officer
+                </p>
+              </div>
+            )}
 
             <div className="flex gap-4">
               <Button type="button" variant="outline" onClick={() => router.push('/users')}>

@@ -27,6 +27,9 @@ export class UsersService {
     if (!createUserDto.departmentId) {
       delete data.departmentId;
     }
+    if (!createUserDto.systemId) {
+      delete data.systemId;
+    }
 
     return this.prisma.user.create({
       data,

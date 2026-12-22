@@ -188,6 +188,8 @@ model User {
   department    Department? @relation(fields: [departmentId], references: [id])
   roleId        String
   role          Role        @relation(fields: [roleId], references: [id])
+  systemId      String?
+  system        IcsMisModule? @relation("TrackingOfficerSystem", fields: [systemId], references: [id])
   isActive      Boolean     @default(true)
   lastLoginAt   DateTime?
   createdAt     DateTime    @default(now())
@@ -224,6 +226,7 @@ model IcsMisModule {
   updatedAt         DateTime @updatedAt
 
   projectManager    User?    @relation("ModuleProjectManager", fields: [projectManagerId], references: [id])
+  trackingOfficers  User[]   @relation("TrackingOfficerSystem")
   issues            Issue[]
 
   @@map("icsmis_modules")
