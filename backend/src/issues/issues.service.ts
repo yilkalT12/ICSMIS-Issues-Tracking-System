@@ -382,6 +382,10 @@ export class IssuesService {
     ]);
 
     return {
+      totalIssues: total,
+      pendingIssues: submitted + underReview + approved + assigned + underImplementation + underVerification,
+      completedIssues: verified + closed,
+      overdueIssues: overdue,
       total,
       draft,
       submitted,
