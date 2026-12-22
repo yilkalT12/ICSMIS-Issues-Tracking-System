@@ -19,6 +19,14 @@ export default function SystemsPage() {
   const [isCreateModuleDialogOpen, setIsCreateModuleDialogOpen] = useState(false);
   const [isCreateIssueTypeDialogOpen, setIsCreateIssueTypeDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedSystem, setSelectedSystem] = useState<any>(null);
+  const [isSystemDetailDialogOpen, setIsSystemDetailDialogOpen] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editSystemData, setEditSystemData] = useState({
+    name: '',
+    description: '',
+  });
+  const [editModules, setEditModules] = useState<any[]>([]);
 
   const [moduleFormData, setModuleFormData] = useState({
     name: '',
@@ -144,6 +152,91 @@ export default function SystemsPage() {
       toast({
         title: 'Error',
         description: 'Failed to delete module',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleSystemClick = (system: any) => {
+    setSelectedSystem(system);
+    setEditSystemData({
+      name: system.name,
+      description: system.description || '',
+    });
+    // Get modules that belong to this system (modules with name starting with system name)
+    const systemModules = modules.filter(m => m.name.startsWith(system.name + ' - '));
+    setEditModules(systemModules.map(m => ({
+      id: m.id,
+      name: m.name.replace(system.name + ' - ', ''),
+      description: m.description || '',
+    })));
+    setIsEditMode(false);
+    setIsSystemDetailDialogOpen(true);
+  };
+
+  const handleUpdateSystem = async () => {
+    if (!selectedSystem) return;
+    setIsSubmitting(true);
+
+    try {
+      // Update system
+      await api.patch(`/modules/${selectedSystem.id}`, {
+        name: editSystemData.name,
+        description: editSystemData.description,
+      });
+
+      // Update existing modules
+      for (const module of editModules) {
+        if (module.id) {
+          await api.patch(`/modules/${module.id}`, {
+            name: `${editSystemData.name} - ${module.name}`,
+            description: module.description,
+          });
+        }
+      }
+
+      toast({
+        title: 'Success',
+        description: 'System updated successfully',
+      });
+      setIsEditMode(false);
+      fetchModules();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to update system',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleAddModuleInEdit = () => {
+    setEditModules([...editModules, { name: '', description: '' }]);
+  };
+
+  const handleRemoveModuleInEdit = (index: number) => {
+    setEditModules(editModules.filter((_, i) => i !== index));
+  };
+
+  const handleCreateNewModuleInEdit = async (module: any) => {
+    if (!selectedSystem || !module.name) return;
+
+    try {
+      await api.post('/modules', {
+        name: `${editSystemData.name} - ${module.name}`,
+        description: module.description,
+      });
+      toast({
+        title: 'Success',
+        description: 'Module created successfully',
+      });
+      fetchModules();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to create module',
         variant: 'destructive',
       });
     }
@@ -383,7 +476,11 @@ export default function SystemsPage() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredModules.map((module) => (
-              <Card key={module.id}>
+              <Card
+                key={module.id}
+                className="cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => handleSystemClick(module)}
+              >
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
@@ -393,7 +490,7 @@ export default function SystemsPage() {
                         <CardDescription>{module.code}</CardDescription>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                       <Button variant="ghost" size="icon">
                         <Edit className="h-4 w-4" />
                       </Button>
@@ -460,6 +557,159 @@ export default function SystemsPage() {
           </div>
         )}
       </div>
+
+      {/* System Detail Dialog */}
+      <Dialog open={isSystemDetailDialogOpen} onOpenChange={setIsSystemDetailDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{isEditMode ? 'Edit System' : 'System Details'}</DialogTitle>
+            <DialogDescription>
+              {isEditMode ? 'Edit system and module information' : 'View system and module information'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6">
+            {isEditMode ? (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-system-name">System Name</Label>
+                  <Input
+                    id="edit-system-name"
+                    value={editSystemData.name}
+                    onChange={(e) => setEditSystemData({ ...editSystemData, name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-system-description">System Description</Label>
+                  <textarea
+                    id="edit-system-description"
+                    className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    value={editSystemData.description}
+                    onChange={(e) => setEditSystemData({ ...editSystemData, description: e.target.value })}
+                  />
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label>Modules</Label>
+                    <Button type="button" variant="outline" size="sm" onClick={handleAddModuleInEdit}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Module
+                    </Button>
+                  </div>
+                  {editModules.map((module, index) => (
+                    <div key={index} className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">Module {index + 1}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveModuleInEdit(index)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor={`edit-module-name-${index}`}>Module Name</Label>
+                        <Input
+                          id={`edit-module-name-${index}`}
+                          value={module.name}
+                          onChange={(e) => {
+                            const newModules = [...editModules];
+                            newModules[index].name = e.target.value;
+                            setEditModules(newModules);
+                          }}
+                          placeholder="Enter module name"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor={`edit-module-description-${index}`}>Module Description</Label>
+                        <textarea
+                          id={`edit-module-description-${index}`}
+                          className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                          value={module.description}
+                          onChange={(e) => {
+                            const newModules = [...editModules];
+                            newModules[index].description = e.target.value;
+                            setEditModules(newModules);
+                          }}
+                          placeholder="Enter module description"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <Label>System Name</Label>
+                  <p className="text-lg font-semibold">{selectedSystem?.name}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>System Description</Label>
+                  <p className="text-muted-foreground">{selectedSystem?.description || 'No description'}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>System Code</Label>
+                  <p className="text-muted-foreground">{selectedSystem?.code}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Issues Count</Label>
+                  <p className="text-muted-foreground">{selectedSystem?._count?.issues || 0}</p>
+                </div>
+
+                <div className="space-y-4">
+                  <Label>Modules ({editModules.length})</Label>
+                  {editModules.length === 0 ? (
+                    <p className="text-muted-foreground">No modules found for this system</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {editModules.map((module, index) => (
+                        <div key={index} className="border rounded-lg p-4 space-y-2">
+                          <h4 className="font-medium">{module.name}</h4>
+                          {module.description && (
+                            <p className="text-sm text-muted-foreground">{module.description}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            {isEditMode ? (
+              <>
+                <Button type="button" variant="outline" onClick={() => setIsEditMode(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleUpdateSystem} disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Changes'
+                  )}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button type="button" variant="outline" onClick={() => setIsSystemDetailDialogOpen(false)}>
+                  Close
+                </Button>
+                <Button onClick={() => setIsEditMode(true)}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
