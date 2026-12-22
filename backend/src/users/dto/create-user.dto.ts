@@ -39,5 +39,5 @@ export class CreateUserDto {
   @ApiProperty({ example: 'uuid', required: false })
   @IsOptional()
   @IsUUID()
-  systemId?: string;
+  systemId?: string | null;
 }

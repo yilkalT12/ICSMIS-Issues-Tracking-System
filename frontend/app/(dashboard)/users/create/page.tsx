@@ -129,6 +129,7 @@ export default function CreateUserPage() {
       const payload = {
         ...formData,
         institutionId: formData.institutionId || undefined,
+        systemId: formData.systemId || undefined,
       };
       await api.post('/users', payload);
       toast({

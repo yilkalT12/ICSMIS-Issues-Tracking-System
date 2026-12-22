@@ -27,7 +27,7 @@ export class UsersService {
     if (!createUserDto.departmentId) {
       delete data.departmentId;
     }
-    if (!createUserDto.systemId) {
+    if (!createUserDto.systemId || createUserDto.systemId === '') {
       delete data.systemId;
     }
 
