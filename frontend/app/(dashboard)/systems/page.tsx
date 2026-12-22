@@ -23,6 +23,7 @@ export default function SystemsPage() {
   const [moduleFormData, setModuleFormData] = useState({
     name: '',
     description: '',
+    modules: [{ name: '', description: '' }],
   });
 
   const [issueTypeFormData, setIssueTypeFormData] = useState({
@@ -69,18 +70,35 @@ export default function SystemsPage() {
     setIsSubmitting(true);
 
     try {
-      await api.post('/modules', moduleFormData);
+      // Create the system first
+      const systemResponse = await api.post('/modules', {
+        name: moduleFormData.name,
+        description: moduleFormData.description,
+      });
+
+      // Create modules for the system
+      if (moduleFormData.modules.length > 0 && moduleFormData.modules[0].name) {
+        for (const module of moduleFormData.modules) {
+          if (module.name) {
+            await api.post('/modules', {
+              name: `${moduleFormData.name} - ${module.name}`,
+              description: module.description,
+            });
+          }
+        }
+      }
+
       toast({
         title: 'Success',
-        description: 'Module created successfully',
+        description: 'System created successfully',
       });
       setIsCreateModuleDialogOpen(false);
-      setModuleFormData({ name: '', description: '' });
+      setModuleFormData({ name: '', description: '', modules: [{ name: '', description: '' }] });
       fetchModules();
     } catch (error: any) {
       toast({
         title: 'Error',
-        description: error.response?.data?.message || 'Failed to create module',
+        description: error.response?.data?.message || 'Failed to create system',
         variant: 'destructive',
       });
     } finally {
@@ -188,7 +206,7 @@ export default function SystemsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description">System Description</Label>
                   <textarea
                     id="description"
                     className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
@@ -196,6 +214,72 @@ export default function SystemsPage() {
                     onChange={(e) => setModuleFormData({ ...moduleFormData, description: e.target.value })}
                   />
                 </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label>Modules</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setModuleFormData({
+                        ...moduleFormData,
+                        modules: [...moduleFormData.modules, { name: '', description: '' }]
+                      })}
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Module
+                    </Button>
+                  </div>
+                  {moduleFormData.modules.map((module, index) => (
+                    <div key={index} className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">Module {index + 1}</span>
+                        {moduleFormData.modules.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              const newModules = moduleFormData.modules.filter((_, i) => i !== index);
+                              setModuleFormData({ ...moduleFormData, modules: newModules });
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor={`module-name-${index}`}>Module Name</Label>
+                        <Input
+                          id={`module-name-${index}`}
+                          value={module.name}
+                          onChange={(e) => {
+                            const newModules = [...moduleFormData.modules];
+                            newModules[index].name = e.target.value;
+                            setModuleFormData({ ...moduleFormData, modules: newModules });
+                          }}
+                          placeholder="Enter module name"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor={`module-description-${index}`}>Module Description</Label>
+                        <textarea
+                          id={`module-description-${index}`}
+                          className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                          value={module.description}
+                          onChange={(e) => {
+                            const newModules = [...moduleFormData.modules];
+                            newModules[index].description = e.target.value;
+                            setModuleFormData({ ...moduleFormData, modules: newModules });
+                          }}
+                          placeholder="Enter module description"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
                 <DialogFooter>
                   <Button type="button" variant="outline" onClick={() => setIsCreateModuleDialogOpen(false)}>
                     Cancel
