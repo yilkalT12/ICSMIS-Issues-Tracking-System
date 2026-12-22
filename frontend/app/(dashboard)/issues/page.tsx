@@ -28,11 +28,16 @@ export default function IssuesPage() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
+    expectedResult: '',
+    actualResult: '',
     priority: 'MEDIUM',
-    category: 'BUG',
     moduleId: '',
-    institutionId: user?.institutionId || '',
-    departmentId: user?.departmentId || '',
+    issueTypeId: '',
+    categoryId: '',
+    contactName: '',
+    contactEmail: '',
+    contactPhone: '',
+    expectedCompletionDate: '',
   });
 
   useEffect(() => {
@@ -74,11 +79,16 @@ export default function IssuesPage() {
       setFormData({
         title: '',
         description: '',
+        expectedResult: '',
+        actualResult: '',
         priority: 'MEDIUM',
-        category: 'BUG',
         moduleId: '',
-        institutionId: user?.institutionId || '',
-        departmentId: user?.departmentId || '',
+        issueTypeId: '',
+        categoryId: '',
+        contactName: '',
+        contactEmail: '',
+        contactPhone: '',
+        expectedCompletionDate: '',
       });
       fetchIssues();
     } catch (error: any) {
@@ -159,6 +169,26 @@ export default function IssuesPage() {
                   required
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="expectedResult">Expected Result</Label>
+                <textarea
+                  id="expectedResult"
+                  className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.expectedResult}
+                  onChange={(e) => setFormData({ ...formData, expectedResult: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="actualResult">Actual Result</Label>
+                <textarea
+                  id="actualResult"
+                  className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.actualResult}
+                  onChange={(e) => setFormData({ ...formData, actualResult: e.target.value })}
+                  required
+                />
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="priority">Priority</Label>
@@ -178,24 +208,72 @@ export default function IssuesPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
-                  <Select
-                    value={formData.category}
-                    onValueChange={(value) => setFormData({ ...formData, category: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="BUG">Bug</SelectItem>
-                      <SelectItem value="FEATURE_REQUEST">Feature Request</SelectItem>
-                      <SelectItem value="ENHANCEMENT">Enhancement</SelectItem>
-                      <SelectItem value="DATA_ISSUE">Data Issue</SelectItem>
-                      <SelectItem value="PERFORMANCE">Performance</SelectItem>
-                      <SelectItem value="SECURITY">Security</SelectItem>
-                      <SelectItem value="OTHER">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="moduleId">Module ID</Label>
+                  <Input
+                    id="moduleId"
+                    value={formData.moduleId}
+                    onChange={(e) => setFormData({ ...formData, moduleId: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="issueTypeId">Issue Type ID</Label>
+                  <Input
+                    id="issueTypeId"
+                    value={formData.issueTypeId}
+                    onChange={(e) => setFormData({ ...formData, issueTypeId: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="categoryId">Category ID (Optional)</Label>
+                  <Input
+                    id="categoryId"
+                    value={formData.categoryId}
+                    onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="contactName">Contact Name</Label>
+                  <Input
+                    id="contactName"
+                    value={formData.contactName}
+                    onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="contactEmail">Contact Email</Label>
+                  <Input
+                    id="contactEmail"
+                    type="email"
+                    value={formData.contactEmail}
+                    onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="contactPhone">Contact Phone (Optional)</Label>
+                  <Input
+                    id="contactPhone"
+                    value={formData.contactPhone}
+                    onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="expectedCompletionDate">Expected Completion Date (Optional)</Label>
+                  <Input
+                    id="expectedCompletionDate"
+                    type="date"
+                    value={formData.expectedCompletionDate}
+                    onChange={(e) => setFormData({ ...formData, expectedCompletionDate: e.target.value })}
+                  />
                 </div>
               </div>
               <DialogFooter>
