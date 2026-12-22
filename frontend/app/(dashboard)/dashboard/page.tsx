@@ -45,7 +45,12 @@ export default function DashboardPage() {
     const fetchTrackingOfficers = async () => {
       try {
         const response = await api.get('/users');
-        const officers = response.data.filter((u: any) => u.role?.name === 'TRACKING_OFFICER');
+        const officers = response.data.filter((u: any) => {
+          const roleName = u.role?.name || u.role?.role?.name;
+          return roleName === 'TRACKING_OFFICER';
+        });
+        console.log('All users:', response.data);
+        console.log('Tracking officers:', officers);
         setTrackingOfficers(officers);
       } catch (error) {
         console.error('Failed to fetch tracking officers:', error);
@@ -240,16 +245,27 @@ export default function DashboardPage() {
               <Label htmlFor="officer">Tracking Officer</Label>
               <Select value={selectedOfficer} onValueChange={setSelectedOfficer}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select tracking officer" />
+                  <SelectValue placeholder={trackingOfficers.length === 0 ? "No tracking officers available" : "Select tracking officer"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {trackingOfficers.map((officer) => (
-                    <SelectItem key={officer.id} value={officer.id}>
-                      {officer.firstName} {officer.lastName}
+                  {trackingOfficers.length === 0 ? (
+                    <SelectItem value="none" disabled>
+                      No tracking officers found
                     </SelectItem>
-                  ))}
+                  ) : (
+                    trackingOfficers.map((officer) => (
+                      <SelectItem key={officer.id} value={officer.id}>
+                        {officer.firstName} {officer.lastName}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
+              {trackingOfficers.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Please create a user with TRACKING_OFFICER role first
+                </p>
+              )}
             </div>
           </div>
           <DialogFooter>
