@@ -33,18 +33,20 @@ export default function IssuesPage() {
     moduleId: '',
     issueTypeId: '',
     organizationName: 'FCSC',
-    targetSystemId: '',
+    projectManagerId: '',
     expectedCompletionDate: '',
   });
 
   const [systems, setSystems] = useState<any[]>([]);
   const [issueTypes, setIssueTypes] = useState<any[]>([]);
   const [selectedSystemModules, setSelectedSystemModules] = useState<any[]>([]);
+  const [projectManagers, setProjectManagers] = useState<any[]>([]);
 
   useEffect(() => {
     fetchIssues();
     fetchSystems();
     fetchIssueTypes();
+    fetchProjectManagers();
   }, [statusFilter, priorityFilter]);
 
   const fetchSystems = async () => {
@@ -66,6 +68,17 @@ export default function IssuesPage() {
     }
   };
 
+  const fetchProjectManagers = async () => {
+    try {
+      const response = await api.get('/users');
+      // Filter users with PROJECT_MANAGER role
+      const managers = response.data.filter((u: any) => u.role?.name === 'PROJECT_MANAGER');
+      setProjectManagers(managers);
+    } catch (error) {
+      console.error('Failed to fetch project managers:', error);
+    }
+  };
+
   const handleSystemChange = (systemId: string) => {
     setFormData({ ...formData, moduleId: '', systemId });
     // Find modules for this system
@@ -76,6 +89,13 @@ export default function IssuesPage() {
     } else {
       setSelectedSystemModules([]);
     }
+  };
+
+  const handleTargetSystemChange = (systemId: string) => {
+    setFormData({ ...formData, projectManagerId: '' });
+    // Auto-assign project manager based on system
+    // For now, we'll show all project managers and let user select
+    // In a real implementation, you'd have a mapping between systems and project managers
   };
 
   const fetchIssues = async () => {
@@ -106,7 +126,6 @@ export default function IssuesPage() {
     try {
       const payload = {
         ...formData,
-        projectManagerId: formData.targetSystemId || undefined,
         contactName: user?.firstName + ' ' + user?.lastName,
         contactEmail: user?.email,
         expectedResult: 'N/A',
@@ -126,7 +145,7 @@ export default function IssuesPage() {
         moduleId: '',
         issueTypeId: '',
         organizationName: 'FCSC',
-        targetSystemId: '',
+        projectManagerId: '',
         expectedCompletionDate: '',
       });
       fetchIssues();
@@ -295,18 +314,18 @@ export default function IssuesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="targetSystemId">Target System</Label>
+                  <Label htmlFor="projectManagerId">Project Manager</Label>
                   <Select
-                    value={formData.targetSystemId}
-                    onValueChange={(value) => setFormData({ ...formData, targetSystemId: value })}
+                    value={formData.projectManagerId}
+                    onValueChange={(value) => setFormData({ ...formData, projectManagerId: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select target system" />
+                      <SelectValue placeholder="Select project manager" />
                     </SelectTrigger>
                     <SelectContent>
-                      {systems.filter(s => !s.name.includes(' - ')).map((system) => (
-                        <SelectItem key={system.id} value={system.id}>
-                          {system.name}
+                      {projectManagers.map((manager) => (
+                        <SelectItem key={manager.id} value={manager.id}>
+                          {manager.firstName} {manager.lastName}
                         </SelectItem>
                       ))}
                     </SelectContent>
