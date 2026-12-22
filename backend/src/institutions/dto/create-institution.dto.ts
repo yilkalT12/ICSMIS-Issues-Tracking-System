@@ -6,9 +6,10 @@ export class CreateInstitutionDto {
   @IsString()
   name: string;
 
-  @ApiProperty({ example: 'MCS' })
+  @ApiProperty({ example: 'MCS', required: false })
+  @IsOptional()
   @IsString()
-  code: string;
+  code?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()

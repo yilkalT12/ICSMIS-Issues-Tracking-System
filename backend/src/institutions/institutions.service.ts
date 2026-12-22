@@ -8,8 +8,15 @@ export class InstitutionsService {
   constructor(private prisma: PrismaService) {}
 
   async create(createInstitutionDto: CreateInstitutionDto) {
+    // Generate code from name if not provided
+    const code = createInstitutionDto.code || createInstitutionDto.name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '');
+
     const existing = await this.prisma.institution.findUnique({
-      where: { code: createInstitutionDto.code },
+      where: { code },
     });
 
     if (existing) {
@@ -17,7 +24,10 @@ export class InstitutionsService {
     }
 
     return this.prisma.institution.create({
-      data: createInstitutionDto,
+      data: {
+        ...createInstitutionDto,
+        code,
+      },
       include: {
         departments: true,
         _count: { select: { users: true, issues: true } },

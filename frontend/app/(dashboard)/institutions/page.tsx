@@ -134,13 +134,14 @@ export default function InstitutionsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="code">Code</Label>
+                <Label htmlFor="code">Code (Auto-generated)</Label>
                 <Input
                   id="code"
-                  value={formData.code}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                  required
+                  value={formData.code || (formData.name ? formData.name.toUpperCase().replace(/[^A-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') : '')}
+                  disabled
+                  className="bg-muted"
                 />
+                <p className="text-xs text-muted-foreground">Code will be automatically generated from the institution name</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="description">Description</Label>
