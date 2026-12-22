@@ -17,7 +17,7 @@ export class IssuesController {
   constructor(private readonly issuesService: IssuesService) {}
 
   @Post()
-  @Roles('ICSMIS_USER')
+  @Roles('INSTITUTION_USER', 'SYSTEM_ADMIN', 'PROJECT_MANAGER', 'DEVELOPER_TEAM')
   @ApiOperation({ summary: 'Create a new issue' })
   @ApiResponse({ status: 201, description: 'Issue created successfully' })
   create(@Body() createIssueDto: CreateIssueDto, @Request() req) {
