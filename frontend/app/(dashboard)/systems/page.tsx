@@ -1,0 +1,391 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Loader2, Plus, Search, Edit, Trash2, Monitor } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+export default function SystemsPage() {
+  const { toast } = useToast();
+  const [modules, setModules] = useState<any[]>([]);
+  const [issueTypes, setIssueTypes] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isCreateModuleDialogOpen, setIsCreateModuleDialogOpen] = useState(false);
+  const [isCreateIssueTypeDialogOpen, setIsCreateIssueTypeDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [moduleFormData, setModuleFormData] = useState({
+    name: '',
+    code: '',
+    description: '',
+  });
+
+  const [issueTypeFormData, setIssueTypeFormData] = useState({
+    name: '',
+    description: '',
+  });
+
+  useEffect(() => {
+    fetchModules();
+    fetchIssueTypes();
+  }, []);
+
+  const fetchModules = async () => {
+    try {
+      setLoading(true);
+      const response = await api.get('/modules');
+      setModules(response.data);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch modules',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchIssueTypes = async () => {
+    try {
+      const response = await api.get('/issue-types');
+      setIssueTypes(response.data);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch issue types',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleCreateModule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      await api.post('/modules', moduleFormData);
+      toast({
+        title: 'Success',
+        description: 'Module created successfully',
+      });
+      setIsCreateModuleDialogOpen(false);
+      setModuleFormData({ name: '', code: '', description: '' });
+      fetchModules();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to create module',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCreateIssueType = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      await api.post('/issue-types', issueTypeFormData);
+      toast({
+        title: 'Success',
+        description: 'Issue type created successfully',
+      });
+      setIsCreateIssueTypeDialogOpen(false);
+      setIssueTypeFormData({ name: '', description: '' });
+      fetchIssueTypes();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to create issue type',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteModule = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this module?')) return;
+
+    try {
+      await api.delete(`/modules/${id}`);
+      toast({
+        title: 'Success',
+        description: 'Module deleted successfully',
+      });
+      fetchModules();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to delete module',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleDeleteIssueType = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this issue type?')) return;
+
+    try {
+      await api.delete(`/issue-types/${id}`);
+      toast({
+        title: 'Success',
+        description: 'Issue type deleted successfully',
+      });
+      fetchIssueTypes();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to delete issue type',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const filteredModules = modules.filter(module =>
+    module.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    module.code.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Systems</h1>
+          <p className="text-muted-foreground">Manage ICSMIS modules and issue types</p>
+        </div>
+        <div className="flex gap-2">
+          <Dialog open={isCreateModuleDialogOpen} onOpenChange={setIsCreateModuleDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Module
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Module</DialogTitle>
+                <DialogDescription>
+                  Add a new ICSMIS module to the system
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleCreateModule} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Name</Label>
+                  <Input
+                    id="name"
+                    value={moduleFormData.name}
+                    onChange={(e) => setModuleFormData({ ...moduleFormData, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="code">Code</Label>
+                  <Input
+                    id="code"
+                    value={moduleFormData.code}
+                    onChange={(e) => setModuleFormData({ ...moduleFormData, code: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <textarea
+                    id="description"
+                    className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    value={moduleFormData.description}
+                    onChange={(e) => setModuleFormData({ ...moduleFormData, description: e.target.value })}
+                  />
+                </div>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsCreateModuleDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      'Create Module'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={isCreateIssueTypeDialogOpen} onOpenChange={setIsCreateIssueTypeDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Plus className="mr-2 h-4 w-4" />
+                Create Issue Type
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Issue Type</DialogTitle>
+                <DialogDescription>
+                  Add a new issue type to the system
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleCreateIssueType} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="issueTypeName">Name</Label>
+                  <Input
+                    id="issueTypeName"
+                    value={issueTypeFormData.name}
+                    onChange={(e) => setIssueTypeFormData({ ...issueTypeFormData, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="issueTypeDescription">Description</Label>
+                  <textarea
+                    id="issueTypeDescription"
+                    className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    value={issueTypeFormData.description}
+                    onChange={(e) => setIssueTypeFormData({ ...issueTypeFormData, description: e.target.value })}
+                  />
+                </div>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsCreateIssueTypeDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      'Create Issue Type'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {/* Search */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search modules..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Modules List */}
+      <div>
+        <h2 className="text-xl font-semibold mb-4">ICSMIS Modules</h2>
+        {loading ? (
+          <div className="flex h-64 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+        ) : filteredModules.length === 0 ? (
+          <Card>
+            <CardContent className="flex h-64 items-center justify-center">
+              <p className="text-muted-foreground">No modules found</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {filteredModules.map((module) => (
+              <Card key={module.id}>
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <Monitor className="h-8 w-8 text-primary" />
+                      <div>
+                        <CardTitle className="text-lg">{module.name}</CardTitle>
+                        <CardDescription>{module.code}</CardDescription>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon">
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteModule(module.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2 text-sm">
+                    {module.description && (
+                      <p className="text-muted-foreground">{module.description}</p>
+                    )}
+                    <div className="flex gap-4 pt-2">
+                      <span className="text-sm text-muted-foreground">
+                        Issues: {module._count?.issues || 0}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Issue Types List */}
+      <div>
+        <h2 className="text-xl font-semibold mb-4">Issue Types</h2>
+        {issueTypes.length === 0 ? (
+          <Card>
+            <CardContent className="flex h-64 items-center justify-center">
+              <p className="text-muted-foreground">No issue types found</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {issueTypes.map((issueType) => (
+              <Card key={issueType.id}>
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-lg">{issueType.name}</CardTitle>
+                      <CardDescription>{issueType.description}</CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon">
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteIssueType(issueType.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex gap-4 text-sm text-muted-foreground">
+                    <span>Issues: {issueType._count?.issues || 0}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

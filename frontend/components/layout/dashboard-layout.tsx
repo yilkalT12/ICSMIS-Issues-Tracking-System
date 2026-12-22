@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   ClipboardList,
+  Monitor,
 } from 'lucide-react';
 
 const navigation = [
@@ -23,6 +24,7 @@ const navigation = [
   { name: 'Assignments', href: '/assignments', icon: ClipboardList },
   { name: 'Users', href: '/users', icon: Users },
   { name: 'Institutions', href: '/institutions', icon: Building2 },
+  { name: 'Systems', href: '/systems', icon: Monitor },
   { name: 'Reports', href: '/reports', icon: FileText },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];

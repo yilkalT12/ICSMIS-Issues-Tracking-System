@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { InstitutionsModule } from './institutions/institutions.module';
 import { DepartmentsModule } from './departments/departments.module';
 import { ModulesModule } from './modules/modules.module';
+import { IssueTypesModule } from './issue-types/issue-types.module';
 import { IssuesModule } from './issues/issues.module';
 import { WorkflowModule } from './workflow/workflow.module';
 import { DevelopmentModule } from './development/development.module';
@@ -37,6 +38,7 @@ import { SeedModule } from './seed/seed.module';
     InstitutionsModule,
     DepartmentsModule,
     ModulesModule,
+    IssueTypesModule,
     IssuesModule,
     WorkflowModule,
     DevelopmentModule,
