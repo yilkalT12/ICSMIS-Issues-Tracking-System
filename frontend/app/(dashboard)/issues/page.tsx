@@ -29,15 +29,53 @@ export default function IssuesPage() {
     title: '',
     description: '',
     priority: 'MEDIUM',
+    systemId: '',
     moduleId: '',
     issueTypeId: '',
     contactPhone: '',
     expectedCompletionDate: '',
   });
 
+  const [systems, setSystems] = useState<any[]>([]);
+  const [issueTypes, setIssueTypes] = useState<any[]>([]);
+  const [selectedSystemModules, setSelectedSystemModules] = useState<any[]>([]);
+
   useEffect(() => {
     fetchIssues();
+    fetchSystems();
+    fetchIssueTypes();
   }, [statusFilter, priorityFilter]);
+
+  const fetchSystems = async () => {
+    try {
+      const response = await api.get('/modules');
+      // Store all modules - we'll filter systems and modules separately
+      setSystems(response.data);
+    } catch (error) {
+      console.error('Failed to fetch systems:', error);
+    }
+  };
+
+  const fetchIssueTypes = async () => {
+    try {
+      const response = await api.get('/issue-types');
+      setIssueTypes(response.data);
+    } catch (error) {
+      console.error('Failed to fetch issue types:', error);
+    }
+  };
+
+  const handleSystemChange = (systemId: string) => {
+    setFormData({ ...formData, moduleId: '', systemId });
+    // Find modules for this system
+    const system = systems.find(s => s.id === systemId);
+    if (system) {
+      const modules = systems.filter(m => m.name.startsWith(system.name + ' - '));
+      setSelectedSystemModules(modules);
+    } else {
+      setSelectedSystemModules([]);
+    }
+  };
 
   const fetchIssues = async () => {
     try {
@@ -75,6 +113,7 @@ export default function IssuesPage() {
         title: '',
         description: '',
         priority: 'MEDIUM',
+        systemId: '',
         moduleId: '',
         issueTypeId: '',
         contactPhone: '',
@@ -178,25 +217,64 @@ export default function IssuesPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="moduleId">Module ID</Label>
-                  <Input
-                    id="moduleId"
-                    value={formData.moduleId}
-                    onChange={(e) => setFormData({ ...formData, moduleId: e.target.value })}
-                    required
-                  />
+                  <Label htmlFor="systemId">System</Label>
+                  <Select
+                    value={formData.systemId}
+                    onValueChange={handleSystemChange}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select system" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {systems.filter(s => !s.name.includes(' - ')).map((system) => (
+                        <SelectItem key={system.id} value={system.id}>
+                          {system.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="issueTypeId">Issue Type ID</Label>
-                  <Input
-                    id="issueTypeId"
-                    value={formData.issueTypeId}
-                    onChange={(e) => setFormData({ ...formData, issueTypeId: e.target.value })}
-                    required
-                  />
+                  <Label htmlFor="moduleId">Module</Label>
+                  <Select
+                    value={formData.moduleId}
+                    onValueChange={(value) => setFormData({ ...formData, moduleId: value })}
+                    disabled={!formData.systemId}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={formData.systemId ? "Select module" : "Select system first"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectedSystemModules.map((module) => (
+                        <SelectItem key={module.id} value={module.id}>
+                          {module.name.replace(systems.find(s => s.id === formData.systemId)?.name + ' - ' || '', '')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="issueTypeId">Issue Type</Label>
+                  <Select
+                    value={formData.issueTypeId}
+                    onValueChange={(value) => setFormData({ ...formData, issueTypeId: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select issue type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {issueTypes.map((issueType) => (
+                        <SelectItem key={issueType.id} value={issueType.id}>
+                          {issueType.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="contactPhone">Contact Phone (Optional)</Label>
                   <Input
