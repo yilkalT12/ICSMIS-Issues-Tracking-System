@@ -65,8 +65,15 @@ export default function DashboardPage() {
 
   const handleAssignIssue = async () => {
     console.log('handleAssignIssue called', { selectedIssue, selectedOfficer });
-    if (!selectedIssue || !selectedOfficer) {
-      console.log('Missing data:', { selectedIssue: !!selectedIssue, selectedOfficer: !!selectedOfficer });
+    console.log('selectedOfficer value:', selectedOfficer);
+    console.log('selectedOfficer type:', typeof selectedOfficer);
+    if (!selectedIssue || !selectedOfficer || selectedOfficer === 'none' || selectedOfficer === '') {
+      console.log('Missing or invalid data:', { selectedIssue: !!selectedIssue, selectedOfficer: !!selectedOfficer, selectedOfficerValue: selectedOfficer });
+      toast({
+        title: 'Error',
+        description: 'Please select a tracking officer',
+        variant: 'destructive',
+      });
       return;
     }
 
@@ -249,7 +256,10 @@ export default function DashboardPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="officer">Tracking Officer</Label>
-              <Select value={selectedOfficer} onValueChange={setSelectedOfficer}>
+              <Select value={selectedOfficer} onValueChange={(value) => {
+                console.log('Officer selected:', value);
+                setSelectedOfficer(value);
+              }}>
                 <SelectTrigger>
                   <SelectValue placeholder={trackingOfficers.length === 0 ? "No tracking officers available" : "Select tracking officer"} />
                 </SelectTrigger>
@@ -261,7 +271,7 @@ export default function DashboardPage() {
                   ) : (
                     trackingOfficers.map((officer) => (
                       <SelectItem key={officer.id} value={officer.id}>
-                        {officer.firstName} {officer.lastName}
+                        {officer.firstName} {officer.lastName} (ID: {officer.id})
                       </SelectItem>
                     ))
                   )}
@@ -270,6 +280,11 @@ export default function DashboardPage() {
               {trackingOfficers.length === 0 && (
                 <p className="text-xs text-muted-foreground">
                   Please create a user with TRACKING_OFFICER role first
+                </p>
+              )}
+              {selectedOfficer && selectedOfficer !== 'none' && (
+                <p className="text-xs text-green-600">
+                  Selected: {trackingOfficers.find(o => o.id === selectedOfficer)?.firstName} {trackingOfficers.find(o => o.id === selectedOfficer)?.lastName}
                 </p>
               )}
             </div>
