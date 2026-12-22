@@ -22,7 +22,6 @@ export default function SystemsPage() {
 
   const [moduleFormData, setModuleFormData] = useState({
     name: '',
-    code: '',
     description: '',
   });
 
@@ -76,7 +75,7 @@ export default function SystemsPage() {
         description: 'Module created successfully',
       });
       setIsCreateModuleDialogOpen(false);
-      setModuleFormData({ name: '', code: '', description: '' });
+      setModuleFormData({ name: '', description: '' });
       fetchModules();
     } catch (error: any) {
       toast({
@@ -161,39 +160,30 @@ export default function SystemsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Systems</h1>
-          <p className="text-muted-foreground">Manage ICSMIS modules and issue types</p>
+          <p className="text-muted-foreground">Manage systems and issue types</p>
         </div>
         <div className="flex gap-2">
           <Dialog open={isCreateModuleDialogOpen} onOpenChange={setIsCreateModuleDialogOpen}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
-                Create Module
+                Create System
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Create New Module</DialogTitle>
+                <DialogTitle>Create New System</DialogTitle>
                 <DialogDescription>
-                  Add a new ICSMIS module to the system
+                  Add a new system to the platform
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreateModule} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Name</Label>
+                  <Label htmlFor="name">System Name</Label>
                   <Input
                     id="name"
                     value={moduleFormData.name}
                     onChange={(e) => setModuleFormData({ ...moduleFormData, name: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="code">Code</Label>
-                  <Input
-                    id="code"
-                    value={moduleFormData.code}
-                    onChange={(e) => setModuleFormData({ ...moduleFormData, code: e.target.value })}
                     required
                   />
                 </div>
@@ -217,7 +207,7 @@ export default function SystemsPage() {
                         Creating...
                       </>
                     ) : (
-                      'Create Module'
+                      'Create System'
                     )}
                   </Button>
                 </DialogFooter>
@@ -284,7 +274,7 @@ export default function SystemsPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search modules..."
+              placeholder="Search systems..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -293,9 +283,9 @@ export default function SystemsPage() {
         </CardContent>
       </Card>
 
-      {/* Modules List */}
+      {/* Systems List */}
       <div>
-        <h2 className="text-xl font-semibold mb-4">ICSMIS Modules</h2>
+        <h2 className="text-xl font-semibold mb-4">Systems</h2>
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin" />
@@ -303,7 +293,7 @@ export default function SystemsPage() {
         ) : filteredModules.length === 0 ? (
           <Card>
             <CardContent className="flex h-64 items-center justify-center">
-              <p className="text-muted-foreground">No modules found</p>
+              <p className="text-muted-foreground">No systems found</p>
             </CardContent>
           </Card>
         ) : (

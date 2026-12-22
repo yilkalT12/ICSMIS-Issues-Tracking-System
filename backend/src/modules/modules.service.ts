@@ -8,16 +8,23 @@ export class ModulesService {
   constructor(private prisma: PrismaService) {}
 
   async create(createModuleDto: CreateModuleDto) {
-    const existing = await this.prisma.icsMisModule.findUnique({
-      where: { code: createModuleDto.code },
-    });
+    if (createModuleDto.code) {
+      const existing = await this.prisma.icsMisModule.findUnique({
+        where: { code: createModuleDto.code },
+      });
 
-    if (existing) {
-      throw new ConflictException('Module with this code already exists');
+      if (existing) {
+        throw new ConflictException('Module with this code already exists');
+      }
     }
 
+    const code = createModuleDto.code || createModuleDto.name.toUpperCase().replace(/\s+/g, '_');
+
     return this.prisma.icsMisModule.create({
-      data: createModuleDto,
+      data: {
+        ...createModuleDto,
+        code,
+      },
       include: {
         _count: { select: { issues: true } },
       },

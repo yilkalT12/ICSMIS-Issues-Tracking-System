@@ -6,9 +6,10 @@ export class CreateModuleDto {
   @IsString()
   name: string;
 
-  @ApiProperty({ example: 'HRMS' })
+  @ApiProperty({ example: 'HRMS', required: false })
+  @IsOptional()
   @IsString()
-  code: string;
+  code?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()
