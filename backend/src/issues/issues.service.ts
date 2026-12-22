@@ -41,6 +41,11 @@ export class IssuesService {
         institution: {
           connect: { id: user.institutionId },
         },
+        ...(user.departmentId && {
+          department: {
+            connect: { id: user.departmentId },
+          },
+        }),
         submittedBy: {
           connect: { id: userId },
         },

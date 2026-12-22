@@ -255,8 +255,8 @@ model Issue {
   progressPercentage    Int            @default(0)
   institutionId         String
   institution           Institution    @relation(fields: [institutionId], references: [id])
-  departmentId          String
-  department            Department     @relation(fields: [departmentId], references: [id])
+  departmentId          String?
+  department            Department?    @relation(fields: [departmentId], references: [id])
   moduleId              String
   module                IcsMisModule   @relation(fields: [moduleId], references: [id])
   issueTypeId           String
