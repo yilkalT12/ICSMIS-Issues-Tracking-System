@@ -24,14 +24,47 @@ export class IssuesService {
 
     const issue = await this.prisma.issue.create({
       data: {
-        ...createIssueDto,
+        title: createIssueDto.title,
+        description: createIssueDto.description,
+        expectedResult: createIssueDto.expectedResult,
+        actualResult: createIssueDto.actualResult,
+        priority: createIssueDto.priority,
+        contactName: createIssueDto.contactName,
+        contactEmail: createIssueDto.contactEmail,
+        contactPhone: createIssueDto.contactPhone,
+        expectedCompletionDate: createIssueDto.expectedCompletionDate ? new Date(createIssueDto.expectedCompletionDate) : null,
+        organizationName: createIssueDto.organizationName,
         trackingNumber,
-        submittedById: userId,
-        institutionId: user.institutionId,
-        departmentId: user.departmentId,
         status: IssueStatus.SUBMITTED,
         developmentStatus: DevelopmentStatus.NOT_STARTED,
         isDraft: false,
+        institution: {
+          connect: { id: user.institutionId },
+        },
+        ...(user.departmentId && {
+          department: {
+            connect: { id: user.departmentId },
+          },
+        }),
+        submittedBy: {
+          connect: { id: userId },
+        },
+        module: {
+          connect: { id: createIssueDto.moduleId },
+        },
+        issueType: {
+          connect: { id: createIssueDto.issueTypeId },
+        },
+        ...(createIssueDto.categoryId && {
+          category: {
+            connect: { id: createIssueDto.categoryId },
+          },
+        }),
+        ...(createIssueDto.projectManagerId && {
+          projectManager: {
+            connect: { id: createIssueDto.projectManagerId },
+          },
+        }),
       },
       include: {
         institution: true,
@@ -39,7 +72,23 @@ export class IssuesService {
         module: true,
         issueType: true,
         category: true,
-        submittedBy: true,
+        submittedBy: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+          },
+        },
+        projectManager: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
       },
     });
 
@@ -235,7 +284,8 @@ export class IssuesService {
         module: true,
         issueType: true,
         category: true,
-        submittedBy: { select: { id: true, firstName: true, lastName: true, email: true } },
+        submittedBy: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
+        projectManager: { select: { id: true, firstName: true, lastName: true, email: true } },
         reviewedBy: { select: { id: true, firstName: true, lastName: true } },
         approvedBy: { select: { id: true, firstName: true, lastName: true } },
         assignedTo: { select: { id: true, firstName: true, lastName: true } },
@@ -349,6 +399,10 @@ export class IssuesService {
     ]);
 
     return {
+      totalIssues: total,
+      pendingIssues: assigned + underImplementation + underVerification,
+      completedIssues: verified + closed,
+      overdueIssues: overdue,
       total,
       draft,
       submitted,
@@ -415,6 +469,358 @@ export class IssuesService {
       byModule,
       byPriority,
       byDevelopmentStatus,
+    };
+  }
+
+  async sendToDeveloperTeam(id: string, userId: string, additionalInfo?: string) {
+    const issue = await this.findOne(id);
+    
+    if (issue.status !== IssueStatus.ASSIGNED && issue.status !== IssueStatus.UNDER_REVIEW) {
+      throw new ForbiddenException('Issue must be assigned or under review to send to developer team');
+    }
+
+    const updatedIssue = await this.prisma.issue.update({
+      where: { id },
+      data: {
+        status: IssueStatus.UNDER_IMPLEMENTATION,
+        developmentStatus: DevelopmentStatus.IN_PROGRESS,
+      },
+      include: {
+        institution: true,
+        department: true,
+        module: true,
+        issueType: true,
+        category: true,
+        submittedBy: true,
+        assignedTo: true,
+      },
+    });
+
+    // Create comment with additional information
+    if (additionalInfo) {
+      await this.prisma.issueComment.create({
+        data: {
+          issueId: id,
+          userId,
+          content: `Sent to Developer Team. Additional Information: ${additionalInfo}`,
+        },
+      });
+    }
+
+    await this.createStatusHistory(id, issue.status, IssueStatus.UNDER_IMPLEMENTATION, userId, 'Sent to developer team');
+    await this.createActivityLog(id, userId, 'SENT_TO_DEVELOPER', 'Issue', id, issue, updatedIssue);
+
+    // Create notification for developer team
+    if (issue.assignedToId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.assignedToId,
+          title: 'Issue Sent to Developer Team',
+          message: `Issue ${issue.trackingNumber} has been sent to developer team for implementation`,
+          type: 'STATUS_CHANGE',
+          issueId: id,
+          isRead: false,
+        },
+      });
+    }
+
+    return updatedIssue;
+  }
+
+  async startTask(id: string, userId: string, taskDetails?: string) {
+    const issue = await this.findOne(id);
+    
+    if (issue.status !== IssueStatus.ASSIGNED) {
+      throw new ForbiddenException('Issue must be assigned to start task');
+    }
+
+    const updatedIssue = await this.prisma.issue.update({
+      where: { id },
+      data: {
+        status: IssueStatus.UNDER_IMPLEMENTATION,
+        developmentStatus: DevelopmentStatus.IN_PROGRESS,
+      },
+      include: {
+        institution: true,
+        department: true,
+        module: true,
+        issueType: true,
+        category: true,
+        submittedBy: true,
+        assignedTo: true,
+      },
+    });
+
+    // Create comment with task details
+    if (taskDetails) {
+      await this.prisma.issueComment.create({
+        data: {
+          issueId: id,
+          userId,
+          content: `Task started. Details: ${taskDetails}`,
+        },
+      });
+    }
+
+    await this.createStatusHistory(id, issue.status, IssueStatus.UNDER_IMPLEMENTATION, userId, 'Task started');
+    await this.createActivityLog(id, userId, 'TASK_STARTED', 'Issue', id, issue, updatedIssue);
+
+    return updatedIssue;
+  }
+
+  async finishTask(id: string, userId: string, completionNotes?: string, actualHours?: number) {
+    const issue = await this.findOne(id);
+    
+    if (issue.status !== IssueStatus.UNDER_IMPLEMENTATION) {
+      throw new ForbiddenException('Issue must be under implementation to finish task');
+    }
+
+    const now = new Date();
+    const slaDeadline = issue.slaDeadline ? new Date(issue.slaDeadline) : null;
+    const isOverdue = slaDeadline ? now > slaDeadline : false;
+
+    const updatedIssue = await this.prisma.issue.update({
+      where: { id },
+      data: {
+        status: IssueStatus.UNDER_VERIFICATION,
+        developmentStatus: DevelopmentStatus.COMPLETED,
+        actualCompletionDate: now,
+        isOverdue,
+      },
+      include: {
+        institution: true,
+        department: true,
+        module: true,
+        issueType: true,
+        category: true,
+        submittedBy: true,
+        assignedTo: true,
+        projectManager: true,
+      },
+    });
+
+    // Create comment with completion notes
+    if (completionNotes) {
+      await this.prisma.issueComment.create({
+        data: {
+          issueId: id,
+          userId,
+          content: `Task completed. Notes: ${completionNotes}${actualHours ? ` | Actual Hours: ${actualHours}` : ''}`,
+        },
+      });
+    }
+
+    await this.createStatusHistory(id, issue.status, IssueStatus.UNDER_VERIFICATION, userId, 'Task finished');
+    await this.createActivityLog(id, userId, 'TASK_FINISHED', 'Issue', id, issue, updatedIssue);
+
+    // Create notification for project manager
+    if (issue.projectManagerId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.projectManagerId,
+          title: 'Task Completed - Ready for Verification',
+          message: `Issue ${issue.trackingNumber} has been completed and is ready for verification${isOverdue ? ' (OVERDUE)' : ''}. Completion Notes: ${completionNotes || 'N/A'}${actualHours ? ` | Hours: ${actualHours}` : ''}`,
+          type: 'STATUS_CHANGE',
+          issueId: id,
+          isRead: false,
+        },
+      });
+    }
+
+    // Create notification for issue creator
+    if (issue.submittedById) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.submittedById,
+          title: 'Issue Resolution Ready for Review',
+          message: `Your issue ${issue.trackingNumber} has been resolved and is ready for your review. Please verify if the solution meets your requirements.${isOverdue ? ' (Note: This was completed after SLA deadline)' : ''}`,
+          type: 'STATUS_CHANGE',
+          issueId: id,
+          isRead: false,
+        },
+      });
+    }
+
+    // Create notification for tracking officer if different from project manager
+    if (issue.assignedToId && issue.assignedToId !== issue.projectManagerId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.assignedToId,
+          title: 'Task Completed',
+          message: `Issue ${issue.trackingNumber} has been completed and sent for verification`,
+          type: 'STATUS_CHANGE',
+          issueId: id,
+          isRead: false,
+        },
+      });
+    }
+
+    return updatedIssue;
+  }
+
+  async verifyIssue(id: string, userId: string, userRole: string, verificationNotes?: string, isAccepted?: boolean) {
+    const issue = await this.findOne(id);
+    
+    if (issue.status !== IssueStatus.UNDER_VERIFICATION) {
+      throw new ForbiddenException('Issue must be under verification to verify');
+    }
+
+    const isProjectManager = userRole === 'PROJECT_MANAGER' || userRole === 'SYSTEM_ADMIN';
+    const isIssueCreator = issue.submittedById === userId;
+
+    if (!isProjectManager && !isIssueCreator) {
+      throw new ForbiddenException('Only project manager or issue creator can verify');
+    }
+
+    const newStatus = isAccepted ? IssueStatus.VERIFIED : IssueStatus.UNDER_IMPLEMENTATION;
+    const newDevStatus = isAccepted ? DevelopmentStatus.COMPLETED : DevelopmentStatus.IN_PROGRESS;
+
+    const updatedIssue = await this.prisma.issue.update({
+      where: { id },
+      data: {
+        status: newStatus,
+        developmentStatus: newDevStatus,
+      },
+      include: {
+        institution: true,
+        department: true,
+        module: true,
+        issueType: true,
+        category: true,
+        submittedBy: true,
+        assignedTo: true,
+        projectManager: true,
+      },
+    });
+
+    // Create verification record
+    await this.prisma.issueVerification.create({
+      data: {
+        issueId: id,
+        verifiedById: userId,
+        result: isAccepted ? 'PASSED' : 'FAILED',
+        comments: verificationNotes,
+      },
+    });
+
+    // Create comment
+    await this.prisma.issueComment.create({
+      data: {
+        issueId: id,
+        userId,
+        content: `Issue ${isAccepted ? 'ACCEPTED' : 'REJECTED'} for verification. Notes: ${verificationNotes || 'N/A'}`,
+      },
+    });
+
+    await this.createStatusHistory(id, issue.status, newStatus, userId, `Verification ${isAccepted ? 'accepted' : 'rejected'}`);
+    await this.createActivityLog(id, userId, 'ISSUE_VERIFIED', 'Issue', id, issue, updatedIssue);
+
+    // Create notifications
+    const notificationUsers = [issue.projectManagerId, issue.submittedById, issue.assignedToId].filter(Boolean);
+    const uniqueUsers = [...new Set(notificationUsers)];
+
+    for (const notifyUserId of uniqueUsers) {
+      if (notifyUserId !== userId) {
+        await this.prisma.notification.create({
+          data: {
+            userId: notifyUserId,
+            title: `Issue ${isAccepted ? 'Verified' : 'Verification Rejected'}`,
+            message: `Issue ${issue.trackingNumber} has been ${isAccepted ? 'verified and accepted' : 'rejected during verification'}. Notes: ${verificationNotes || 'N/A'}`,
+            type: 'STATUS_CHANGE',
+            issueId: id,
+            isRead: false,
+          },
+        });
+      }
+    }
+
+    return updatedIssue;
+  }
+
+  async getPerformanceDashboard(userId: string, userRole: string) {
+    const where: any = {};
+
+    if (userRole === 'TRACKING_OFFICER') {
+      where.assignedToId = userId;
+    } else if (userRole === 'PROJECT_MANAGER') {
+      where.projectManagerId = userId;
+    } else if (userRole === 'INSTITUTION_USER') {
+      const user = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (user?.institutionId) {
+        where.institutionId = user.institutionId;
+      }
+    }
+
+    const [
+      totalAssigned,
+      completedIssues,
+      overdueIssues,
+      issuesByStatus,
+      issuesByPriority,
+      recentActivity,
+    ] = await Promise.all([
+      this.prisma.issue.count({ where }),
+      this.prisma.issue.count({ where: { ...where, status: { in: [IssueStatus.VERIFIED, IssueStatus.CLOSED] } } }),
+      this.prisma.issue.count({ where: { ...where, isOverdue: true } }),
+      this.prisma.issue.groupBy({
+        by: ['status'],
+        where,
+        _count: { id: true },
+      }),
+      this.prisma.issue.groupBy({
+        by: ['priority'],
+        where,
+        _count: { id: true },
+      }),
+      this.prisma.issue.findMany({
+        where,
+        include: {
+          submittedBy: { select: { id: true, firstName: true, lastName: true } },
+          assignedTo: { select: { id: true, firstName: true, lastName: true } },
+          projectManager: { select: { id: true, firstName: true, lastName: true } },
+        },
+        orderBy: { updatedAt: 'desc' },
+        take: 10,
+      }),
+    ]);
+
+    // Calculate completion rate
+    const completionRate = totalAssigned > 0 ? (completedIssues / totalAssigned) * 100 : 0;
+
+    // Calculate average completion time in hours
+    const issuesWithCompletionTime = await this.prisma.issue.findMany({
+      where: { ...where, actualCompletionDate: { not: null } },
+      select: {
+        createdAt: true,
+        actualCompletionDate: true,
+      },
+    });
+
+    let avgHours = 0;
+    if (issuesWithCompletionTime.length > 0) {
+      const totalHours = issuesWithCompletionTime.reduce((sum, issue) => {
+        if (!issue.actualCompletionDate) return sum;
+        const diff = new Date(issue.actualCompletionDate).getTime() - new Date(issue.createdAt).getTime();
+        return sum + (diff / (1000 * 60 * 60));
+      }, 0);
+      avgHours = totalHours / issuesWithCompletionTime.length;
+    }
+
+    return {
+      totalAssigned,
+      completedIssues,
+      overdueIssues,
+      completionRate: Math.round(completionRate * 100) / 100,
+      avgCompletionTimeHours: Math.round(avgHours * 100) / 100,
+      issuesByStatus: issuesByStatus.map(item => ({
+        status: item.status,
+        count: item._count.id,
+      })),
+      issuesByPriority: issuesByPriority.map(item => ({
+        priority: item.priority,
+        count: item._count.id,
+      })),
+      recentActivity,
     };
   }
 

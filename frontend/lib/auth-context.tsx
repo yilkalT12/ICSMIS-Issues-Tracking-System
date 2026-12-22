@@ -10,9 +10,7 @@ interface User {
   lastName: string;
   role: string;
   institutionId: string;
-  departmentId?: string;
   institution?: any;
-  department?: any;
 }
 
 interface AuthContextType {

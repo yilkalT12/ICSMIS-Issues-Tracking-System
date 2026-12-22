@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Loader2, Plus, Search, Edit, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Search, Edit, Trash2, Lock, Unlock, Key } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/lib/auth-context';
 
 interface User {
   id: string;
@@ -20,31 +21,49 @@ interface User {
   isActive: boolean;
   role?: { name: string };
   institution?: { name: string };
-  department?: { name: string };
   createdAt: string;
+}
+
+interface Role {
+  id: string;
+  name: string;
+  description?: string;
+  _count?: { users: number };
 }
 
 export default function UsersPage() {
   const { toast } = useToast();
+  const router = useRouter();
+  const { user } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCreateRoleDialogOpen, setIsCreateRoleDialogOpen] = useState(false);
+  const [isSubmittingRole, setIsSubmittingRole] = useState(false);
+  const [isResetPasswordDialogOpen, setIsResetPasswordDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
 
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    firstName: '',
-    lastName: '',
-    roleId: '',
-    institutionId: '',
-    departmentId: '',
+  // Role-based access control
+  const canManageUsers = user?.role === 'SYSTEM_ADMIN';
+
+  const [roleFormData, setRoleFormData] = useState({
+    name: '',
+    description: '',
   });
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    if (user && user.role !== 'SYSTEM_ADMIN') {
+      router.push('/dashboard');
+      return;
+    }
+    if (user) {
+      fetchUsers();
+      fetchRoles();
+    }
+  }, [user, router]);
 
   const fetchUsers = async () => {
     try {
@@ -62,35 +81,40 @@ export default function UsersPage() {
     }
   };
 
-  const handleCreateUser = async (e: React.FormEvent) => {
+  const fetchRoles = async () => {
+    try {
+      const response = await api.get('/users/roles/all');
+      setRoles(response.data);
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to fetch roles',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleCreateRole = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    setIsSubmittingRole(true);
 
     try {
-      await api.post('/users', formData);
+      await api.post('/users/roles', roleFormData);
       toast({
         title: 'Success',
-        description: 'User created successfully',
+        description: 'Role created successfully',
       });
-      setIsCreateDialogOpen(false);
-      setFormData({
-        email: '',
-        password: '',
-        firstName: '',
-        lastName: '',
-        roleId: '',
-        institutionId: '',
-        departmentId: '',
-      });
-      fetchUsers();
+      setIsCreateRoleDialogOpen(false);
+      setRoleFormData({ name: '', description: '' });
+      fetchRoles();
     } catch (error: any) {
       toast({
         title: 'Error',
-        description: error.response?.data?.message || 'Failed to create user',
+        description: error.response?.data?.message || 'Failed to create role',
         variant: 'destructive',
       });
     } finally {
-      setIsSubmitting(false);
+      setIsSubmittingRole(false);
     }
   };
 
@@ -113,6 +137,65 @@ export default function UsersPage() {
     }
   };
 
+  const handleLockUser = async (id: string) => {
+    try {
+      await api.post(`/users/${id}/lock`);
+      toast({
+        title: 'Success',
+        description: 'User locked successfully',
+      });
+      fetchUsers();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to lock user',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleUnlockUser = async (id: string) => {
+    try {
+      await api.post(`/users/${id}/unlock`);
+      toast({
+        title: 'Success',
+        description: 'User unlocked successfully',
+      });
+      fetchUsers();
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to unlock user',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+
+    setIsSubmittingPassword(true);
+    try {
+      await api.post(`/users/${selectedUser.id}/reset-password`, { password: newPassword });
+      toast({
+        title: 'Success',
+        description: 'Password reset successfully',
+      });
+      setIsResetPasswordDialogOpen(false);
+      setSelectedUser(null);
+      setNewPassword('');
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.message || 'Failed to reset password',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmittingPassword(false);
+    }
+  };
+
   const filteredUsers = users.filter(user =>
     user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -126,79 +209,68 @@ export default function UsersPage() {
           <h1 className="text-3xl font-bold">Users</h1>
           <p className="text-muted-foreground">Manage system users</p>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Create User
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create New User</DialogTitle>
-              <DialogDescription>
-                Add a new user to the system
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleCreateUser} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+        <div className="flex gap-2">
+          {canManageUsers && (
+            <>
+              <Dialog open={isCreateRoleDialogOpen} onOpenChange={setIsCreateRoleDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create Role
+                  </Button>
+                </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Role</DialogTitle>
+                <DialogDescription>
+                  Add a new role to the system
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleCreateRole} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
+                  <Label htmlFor="roleName">Role Name</Label>
                   <Input
-                    id="firstName"
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                    id="roleName"
+                    value={roleFormData.name}
+                    onChange={(e) => setRoleFormData({ ...roleFormData, name: e.target.value })}
+                    placeholder="e.g., CUSTOM_ADMIN"
                     required
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
+                  <Label htmlFor="roleDescription">Description</Label>
                   <Input
-                    id="lastName"
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    required
+                    id="roleDescription"
+                    value={roleFormData.description}
+                    onChange={(e) => setRoleFormData({ ...roleFormData, description: e.target.value })}
+                    placeholder="Role description"
                   />
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  required
-                />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    'Create User'
-                  )}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsCreateRoleDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={isSubmittingRole}>
+                    {isSubmittingRole ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      'Create Role'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+              <Button onClick={() => router.push('/users/create')}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create User
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Search */}
@@ -237,27 +309,91 @@ export default function UsersPage() {
                     <CardTitle>{user.firstName} {user.lastName}</CardTitle>
                     <CardDescription>{user.email}</CardDescription>
                   </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon">
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                  {canManageUsers && (
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon" onClick={() => {
+                        setSelectedUser(user);
+                        setIsResetPasswordDialogOpen(true);
+                      }}>
+                        <Key className="h-4 w-4" />
+                      </Button>
+                      {user.isActive ? (
+                        <Button variant="ghost" size="icon" onClick={() => handleLockUser(user.id)}>
+                          <Lock className="h-4 w-4" />
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="icon" onClick={() => handleUnlockUser(user.id)}>
+                          <Unlock className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="icon" onClick={() => router.push(`/users/edit/${user.id}`)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <span>Role: {user.role?.name || 'N/A'}</span>
                   <span>Institution: {user.institution?.name || 'N/A'}</span>
-                  <span>Department: {user.department?.name || 'N/A'}</span>
+                  <span className={user.isActive ? 'text-green-600' : 'text-red-600'}>
+                    {user.isActive ? 'Active' : 'Locked'}
+                  </span>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
+
+      {/* Reset Password Dialog */}
+      <Dialog open={isResetPasswordDialogOpen} onOpenChange={setIsResetPasswordDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+            <DialogDescription>
+              Reset password for {selectedUser?.firstName} {selectedUser?.lastName}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">New Password</Label>
+              <Input
+                id="newPassword"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={6}
+                placeholder="Enter new password"
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => {
+                setIsResetPasswordDialogOpen(false);
+                setSelectedUser(null);
+                setNewPassword('');
+              }}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmittingPassword}>
+                {isSubmittingPassword ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Resetting...
+                  </>
+                ) : (
+                  'Reset Password'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

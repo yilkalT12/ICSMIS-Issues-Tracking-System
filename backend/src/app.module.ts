@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { InstitutionsModule } from './institutions/institutions.module';
 import { DepartmentsModule } from './departments/departments.module';
 import { ModulesModule } from './modules/modules.module';
+import { IssueTypesModule } from './issue-types/issue-types.module';
 import { IssuesModule } from './issues/issues.module';
 import { WorkflowModule } from './workflow/workflow.module';
 import { DevelopmentModule } from './development/development.module';
@@ -19,6 +20,7 @@ import { HealthModule } from './health/health.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { SlaModule } from './sla/sla.module';
 import { SettingsModule } from './settings/settings.module';
+import { SeedModule } from './seed/seed.module';
 
 @Module({
   imports: [
@@ -36,6 +38,7 @@ import { SettingsModule } from './settings/settings.module';
     InstitutionsModule,
     DepartmentsModule,
     ModulesModule,
+    IssueTypesModule,
     IssuesModule,
     WorkflowModule,
     DevelopmentModule,
@@ -47,6 +50,7 @@ import { SettingsModule } from './settings/settings.module';
     AssignmentsModule,
     SlaModule,
     SettingsModule,
+    SeedModule,
   ],
   providers: [
     {

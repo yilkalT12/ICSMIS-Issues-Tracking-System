@@ -10,8 +10,8 @@ export class AssignmentsService {
     const issue = await this.prisma.issue.findUnique({ where: { id: issueId } });
     if (!issue) throw new NotFoundException('Issue not found');
 
-    if (issue.status !== 'APPROVED') {
-      throw new BadRequestException('Issue must be approved before assignment');
+    if (issue.status !== 'APPROVED' && issue.status !== 'SUBMITTED' && issue.status !== 'UNDER_REVIEW') {
+      throw new BadRequestException('Issue must be approved, submitted, or under review before assignment');
     }
 
     const assignment = await this.prisma.issueAssignment.create({
@@ -39,6 +39,32 @@ export class AssignmentsService {
         assignedToId,
       },
     });
+
+    // Create notification for the assigned user
+    await this.prisma.notification.create({
+      data: {
+        userId: assignedToId,
+        title: 'New Issue Assignment',
+        message: `You have been assigned to issue: ${issue.title} (${issue.trackingNumber})`,
+        type: 'ASSIGNMENT',
+        issueId,
+        isRead: false,
+      },
+    });
+
+    // Create notification for project manager about assignment
+    if (issue.projectManagerId) {
+      await this.prisma.notification.create({
+        data: {
+          userId: issue.projectManagerId,
+          title: 'Issue Assigned',
+          message: `Issue ${issue.trackingNumber} has been assigned to a tracking officer`,
+          type: 'ASSIGNMENT',
+          issueId,
+          isRead: false,
+        },
+      });
+    }
 
     return assignment;
   }

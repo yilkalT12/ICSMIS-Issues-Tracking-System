@@ -25,19 +25,86 @@ export default function IssuesPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Role-based access control
+  const canCreateIssue = user?.role === 'INSTITUTION_USER' || user?.role === 'INSTITUTION_HEAD' || user?.role === 'SYSTEM_ADMIN';
+  const canViewAllIssues = user?.role === 'SYSTEM_ADMIN' || user?.role === 'PROJECT_MANAGER' || user?.role === 'TRACKING_OFFICER' || user?.role === 'DEVELOPER_TEAM';
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     priority: 'MEDIUM',
-    category: 'BUG',
+    systemId: '',
     moduleId: '',
-    institutionId: user?.institutionId || '',
-    departmentId: user?.departmentId || '',
+    issueTypeId: '',
+    organizationName: 'FCSC',
+    projectManagerId: '',
+    expectedCompletionDate: '',
   });
+
+  const [systems, setSystems] = useState<any[]>([]);
+  const [issueTypes, setIssueTypes] = useState<any[]>([]);
+  const [selectedSystemModules, setSelectedSystemModules] = useState<any[]>([]);
+  const [projectManagers, setProjectManagers] = useState<any[]>([]);
 
   useEffect(() => {
     fetchIssues();
+    fetchSystems();
+    fetchIssueTypes();
+    fetchProjectManagers();
   }, [statusFilter, priorityFilter]);
+
+  const fetchSystems = async () => {
+    try {
+      const response = await api.get('/modules');
+      // Store all modules - we'll filter systems and modules separately
+      setSystems(response.data);
+    } catch (error) {
+      console.error('Failed to fetch systems:', error);
+    }
+  };
+
+  const fetchIssueTypes = async () => {
+    try {
+      const response = await api.get('/issue-types');
+      setIssueTypes(response.data);
+    } catch (error) {
+      console.error('Failed to fetch issue types:', error);
+    }
+  };
+
+  const fetchProjectManagers = async () => {
+    try {
+      const response = await api.get('/users');
+      // Filter users with PROJECT_MANAGER role
+      const managers = response.data.filter((u: any) => u.role?.name === 'PROJECT_MANAGER');
+      setProjectManagers(managers);
+    } catch (error) {
+      console.error('Failed to fetch project managers:', error);
+    }
+  };
+
+  const handleSystemChange = (systemId: string) => {
+    setFormData({ ...formData, moduleId: '', systemId, projectManagerId: '' });
+    // Find modules for this system
+    const system = systems.find(s => s.id === systemId);
+    if (system) {
+      const modules = systems.filter(m => m.name.startsWith(system.name + ' - '));
+      setSelectedSystemModules(modules);
+      // Auto-assign project manager from system
+      if (system.projectManagerId) {
+        setFormData(prev => ({ ...prev, projectManagerId: system.projectManagerId }));
+      }
+    } else {
+      setSelectedSystemModules([]);
+    }
+  };
+
+  const handleTargetSystemChange = (systemId: string) => {
+    setFormData({ ...formData, projectManagerId: '' });
+    // Auto-assign project manager based on system
+    // For now, we'll show all project managers and let user select
+    // In a real implementation, you'd have a mapping between systems and project managers
+  };
 
   const fetchIssues = async () => {
     try {
@@ -48,7 +115,24 @@ export default function IssuesPage() {
       if (searchTerm) params.append('search', searchTerm);
 
       const response = await api.get(`/issues?${params.toString()}`);
-      setIssues(response.data.data || []);
+      let filteredIssues = response.data.data || [];
+      
+      // Filter issues based on user role
+      if (user?.role === 'INSTITUTION_USER' || user?.role === 'INSTITUTION_HEAD') {
+        // Institution users can only see their own submitted issues
+        filteredIssues = filteredIssues.filter((issue: any) => issue.submittedById === user.id);
+      } else if (user?.role === 'PROJECT_MANAGER') {
+        // Project managers can see issues assigned to their systems
+        filteredIssues = filteredIssues.filter((issue: any) => issue.projectManagerId === user.id);
+      } else if (user?.role === 'TRACKING_OFFICER') {
+        // Tracking officers can see issues assigned to them
+        filteredIssues = filteredIssues.filter((issue: any) => issue.assignedToId === user.id);
+      } else if (user?.role === 'DEVELOPER_TEAM') {
+        // Developer team can see issues assigned to them
+        filteredIssues = filteredIssues.filter((issue: any) => issue.assignedToId === user.id);
+      }
+      
+      setIssues(filteredIssues);
     } catch (error) {
       toast({
         title: 'Error',
@@ -65,7 +149,14 @@ export default function IssuesPage() {
     setIsSubmitting(true);
 
     try {
-      await api.post('/issues', formData);
+      const payload = {
+        ...formData,
+        contactName: user?.firstName + ' ' + user?.lastName,
+        contactEmail: user?.email,
+        expectedResult: formData.description,
+        actualResult: formData.description,
+      };
+      await api.post('/issues', payload);
       toast({
         title: 'Success',
         description: 'Issue created successfully',
@@ -75,10 +166,12 @@ export default function IssuesPage() {
         title: '',
         description: '',
         priority: 'MEDIUM',
-        category: 'BUG',
+        systemId: '',
         moduleId: '',
-        institutionId: user?.institutionId || '',
-        departmentId: user?.departmentId || '',
+        issueTypeId: '',
+        organizationName: 'FCSC',
+        projectManagerId: '',
+        expectedCompletionDate: '',
       });
       fetchIssues();
     } catch (error: any) {
@@ -125,13 +218,14 @@ export default function IssuesPage() {
           <h1 className="text-3xl font-bold">Issues</h1>
           <p className="text-muted-foreground">Manage and track all issues</p>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Issue
-            </Button>
-          </DialogTrigger>
+        {canCreateIssue && (
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Issue
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Create New Issue</DialogTitle>
@@ -178,25 +272,101 @@ export default function IssuesPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
+                  <Label htmlFor="systemId">System</Label>
                   <Select
-                    value={formData.category}
-                    onValueChange={(value) => setFormData({ ...formData, category: value })}
+                    value={formData.systemId}
+                    onValueChange={handleSystemChange}
                   >
                     <SelectTrigger>
-                      <SelectValue />
+                      <SelectValue placeholder="Select system" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="BUG">Bug</SelectItem>
-                      <SelectItem value="FEATURE_REQUEST">Feature Request</SelectItem>
-                      <SelectItem value="ENHANCEMENT">Enhancement</SelectItem>
-                      <SelectItem value="DATA_ISSUE">Data Issue</SelectItem>
-                      <SelectItem value="PERFORMANCE">Performance</SelectItem>
-                      <SelectItem value="SECURITY">Security</SelectItem>
-                      <SelectItem value="OTHER">Other</SelectItem>
+                      {systems.filter(s => !s.name.includes(' - ')).map((system) => (
+                        <SelectItem key={system.id} value={system.id}>
+                          {system.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="moduleId">Module</Label>
+                  <Select
+                    value={formData.moduleId}
+                    onValueChange={(value) => setFormData({ ...formData, moduleId: value })}
+                    disabled={!formData.systemId}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={formData.systemId ? "Select module" : "Select system first"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectedSystemModules.map((module) => (
+                        <SelectItem key={module.id} value={module.id}>
+                          {module.name.replace(systems.find(s => s.id === formData.systemId)?.name + ' - ' || '', '')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="issueTypeId">Issue Type</Label>
+                  <Select
+                    value={formData.issueTypeId}
+                    onValueChange={(value) => setFormData({ ...formData, issueTypeId: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select issue type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {issueTypes.map((issueType) => (
+                        <SelectItem key={issueType.id} value={issueType.id}>
+                          {issueType.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="organizationName">Organization Name</Label>
+                  <Input
+                    id="organizationName"
+                    value={formData.organizationName}
+                    onChange={(e) => setFormData({ ...formData, organizationName: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="projectManagerId">Project Manager</Label>
+                  <Select
+                    value={formData.projectManagerId}
+                    onValueChange={(value) => setFormData({ ...formData, projectManagerId: value })}
+                    disabled={!formData.systemId}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={formData.systemId ? "Select project manager" : "Select system first"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projectManagers.map((manager) => (
+                        <SelectItem key={manager.id} value={manager.id}>
+                          {manager.firstName} {manager.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="expectedCompletionDate">Expected Completion Date (Optional)</Label>
+                <Input
+                  id="expectedCompletionDate"
+                  type="date"
+                  value={formData.expectedCompletionDate}
+                  onChange={(e) => setFormData({ ...formData, expectedCompletionDate: e.target.value })}
+                />
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
@@ -215,7 +385,8 @@ export default function IssuesPage() {
               </DialogFooter>
             </form>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        )}
       </div>
 
       {/* Filters */}

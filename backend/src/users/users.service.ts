@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ConflictException } from '@nestjs/common
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { CreateRoleDto } from './dto/create-role.dto';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -19,11 +20,19 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
 
+    const data: any = { ...createUserDto, password: hashedPassword };
+    if (!createUserDto.institutionId) {
+      delete data.institutionId;
+    }
+    if (!createUserDto.departmentId) {
+      delete data.departmentId;
+    }
+    if (!createUserDto.systemId || createUserDto.systemId === '') {
+      delete data.systemId;
+    }
+
     return this.prisma.user.create({
-      data: {
-        ...createUserDto,
-        password: hashedPassword,
-      },
+      data,
       include: {
         role: true,
         institution: true,
@@ -94,6 +103,31 @@ export class UsersService {
     });
   }
 
+  async resetPassword(id: string, newPassword: string) {
+    await this.findOne(id);
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    return this.prisma.user.update({
+      where: { id },
+      data: { password: hashedPassword },
+    });
+  }
+
+  async lockUser(id: string) {
+    await this.findOne(id);
+    return this.prisma.user.update({
+      where: { id },
+      data: { isActive: false },
+    });
+  }
+
+  async unlockUser(id: string) {
+    await this.findOne(id);
+    return this.prisma.user.update({
+      where: { id },
+      data: { isActive: true },
+    });
+  }
+
   async remove(id: string) {
     await this.findOne(id);
     return this.prisma.user.delete({ where: { id } });
@@ -124,5 +158,47 @@ export class UsersService {
         department: true,
       },
     });
+  }
+
+  async findAllRoles() {
+    return this.prisma.role.findMany({
+      include: {
+        _count: {
+          select: { users: true },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async createRole(createRoleDto: CreateRoleDto) {
+    const existingRole = await this.prisma.role.findUnique({
+      where: { name: createRoleDto.name },
+    });
+
+    if (existingRole) {
+      throw new ConflictException('Role with this name already exists');
+    }
+
+    return this.prisma.role.create({
+      data: createRoleDto,
+    });
+  }
+
+  async findRoleById(id: string) {
+    const role = await this.prisma.role.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: { users: true },
+        },
+      },
+    });
+
+    if (!role) {
+      throw new NotFoundException(`Role with ID ${id} not found`);
+    }
+
+    return role;
   }
 }

@@ -17,7 +17,7 @@ export class IssuesController {
   constructor(private readonly issuesService: IssuesService) {}
 
   @Post()
-  @Roles('ICSMIS_USER')
+  @Roles('INSTITUTION_USER', 'SYSTEM_ADMIN', 'PROJECT_MANAGER', 'DEVELOPER_TEAM')
   @ApiOperation({ summary: 'Create a new issue' })
   @ApiResponse({ status: 201, description: 'Issue created successfully' })
   create(@Body() createIssueDto: CreateIssueDto, @Request() req) {
@@ -89,5 +89,44 @@ export class IssuesController {
   @ApiResponse({ status: 200, description: 'Issues retrieved successfully' })
   findByStatus(@Param('status') status: IssueStatus, @Request() req) {
     return this.issuesService.findByStatus(status, req.user.id, req.user.role);
+  }
+
+  @Post(':id/send-to-developer')
+  @Roles('TRACKING_OFFICER', 'PROJECT_MANAGER')
+  @ApiOperation({ summary: 'Send issue to developer team' })
+  @ApiResponse({ status: 200, description: 'Issue sent to developer team' })
+  sendToDeveloperTeam(@Param('id') id: string, @Body() body: { additionalInfo?: string }, @Request() req) {
+    return this.issuesService.sendToDeveloperTeam(id, req.user.id, body.additionalInfo);
+  }
+
+  @Post(':id/start-task')
+  @Roles('DEVELOPER_TEAM', 'TRACKING_OFFICER')
+  @ApiOperation({ summary: 'Start task on assigned issue' })
+  @ApiResponse({ status: 200, description: 'Task started successfully' })
+  startTask(@Param('id') id: string, @Body() body: { taskDetails?: string }, @Request() req) {
+    return this.issuesService.startTask(id, req.user.id, body.taskDetails);
+  }
+
+  @Post(':id/finish-task')
+  @Roles('DEVELOPER_TEAM', 'TRACKING_OFFICER')
+  @ApiOperation({ summary: 'Finish task and send to project manager for verification' })
+  @ApiResponse({ status: 200, description: 'Task finished successfully' })
+  finishTask(@Param('id') id: string, @Body() body: { completionNotes?: string; actualHours?: number }, @Request() req) {
+    return this.issuesService.finishTask(id, req.user.id, body.completionNotes, body.actualHours);
+  }
+
+  @Post(':id/verify')
+  @Roles('PROJECT_MANAGER', 'INSTITUTION_USER', 'SYSTEM_ADMIN')
+  @ApiOperation({ summary: 'Verify completed issue (accept or reject)' })
+  @ApiResponse({ status: 200, description: 'Issue verified successfully' })
+  verifyIssue(@Param('id') id: string, @Body() body: { verificationNotes?: string; isAccepted?: boolean }, @Request() req) {
+    return this.issuesService.verifyIssue(id, req.user.id, req.user.role, body.verificationNotes, body.isAccepted);
+  }
+
+  @Get('performance/dashboard')
+  @ApiOperation({ summary: 'Get performance dashboard statistics' })
+  @ApiResponse({ status: 200, description: 'Performance dashboard retrieved' })
+  getPerformanceDashboard(@Request() req) {
+    return this.issuesService.getPerformanceDashboard(req.user.id, req.user.role);
   }
 }

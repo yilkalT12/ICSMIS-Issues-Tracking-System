@@ -188,6 +188,8 @@ model User {
   department    Department? @relation(fields: [departmentId], references: [id])
   roleId        String
   role          Role        @relation(fields: [roleId], references: [id])
+  systemId      String?
+  system        IcsMisModule? @relation("TrackingOfficerSystem", fields: [systemId], references: [id])
   isActive      Boolean     @default(true)
   lastLoginAt   DateTime?
   createdAt     DateTime    @default(now())
@@ -207,20 +209,25 @@ model User {
   assignments         IssueAssignment[]    @relation("AssignedTo")
   assignedByMe        IssueAssignment[]    @relation("AssignedBy")
   reportHistory       ReportHistory[]
+  managedModules      IcsMisModule[]       @relation("ModuleProjectManager")
+  managedIssues       Issue[]              @relation("ProjectManager")
 
   @@map("users")
 }
 
 model IcsMisModule {
-  id          String   @id @default(uuid())
-  name        String   @unique
-  code        String   @unique
-  description String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String   @id @default(uuid())
+  name              String   @unique
+  code              String   @unique
+  description       String?
+  projectManagerId  String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  issues Issue[]
+  projectManager    User?    @relation("ModuleProjectManager", fields: [projectManagerId], references: [id])
+  trackingOfficers  User[]   @relation("TrackingOfficerSystem")
+  issues            Issue[]
 
   @@map("icsmis_modules")
 }
@@ -251,8 +258,8 @@ model Issue {
   progressPercentage    Int            @default(0)
   institutionId         String
   institution           Institution    @relation(fields: [institutionId], references: [id])
-  departmentId          String
-  department            Department     @relation(fields: [departmentId], references: [id])
+  departmentId          String?
+  department            Department?    @relation(fields: [departmentId], references: [id])
   moduleId              String
   module                IcsMisModule   @relation(fields: [moduleId], references: [id])
   issueTypeId           String
@@ -270,6 +277,9 @@ model Issue {
   contactName           String
   contactEmail          String
   contactPhone          String?
+  organizationName      String?
+  projectManagerId      String?
+  projectManager        User?          @relation("ProjectManager", fields: [projectManagerId], references: [id])
   expectedCompletionDate DateTime?
   actualCompletionDate  DateTime?
   slaDeadline           DateTime?

@@ -8,16 +8,23 @@ export class ModulesService {
   constructor(private prisma: PrismaService) {}
 
   async create(createModuleDto: CreateModuleDto) {
-    const existing = await this.prisma.icsMisModule.findUnique({
-      where: { code: createModuleDto.code },
-    });
+    if (createModuleDto.code) {
+      const existing = await this.prisma.icsMisModule.findUnique({
+        where: { code: createModuleDto.code },
+      });
 
-    if (existing) {
-      throw new ConflictException('Module with this code already exists');
+      if (existing) {
+        throw new ConflictException('Module with this code already exists');
+      }
     }
 
+    const code = createModuleDto.code || createModuleDto.name.toUpperCase().replace(/\s+/g, '_');
+
     return this.prisma.icsMisModule.create({
-      data: createModuleDto,
+      data: {
+        ...createModuleDto,
+        code,
+      },
       include: {
         _count: { select: { issues: true } },
       },
@@ -27,6 +34,14 @@ export class ModulesService {
   async findAll() {
     return this.prisma.icsMisModule.findMany({
       include: {
+        projectManager: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
         _count: { select: { issues: true } },
       },
       orderBy: { name: 'asc' },
@@ -37,6 +52,14 @@ export class ModulesService {
     const module = await this.prisma.icsMisModule.findUnique({
       where: { id },
       include: {
+        projectManager: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
         _count: { select: { issues: true } },
       },
     });

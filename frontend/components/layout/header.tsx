@@ -23,18 +23,21 @@ export function Header({ onMenuClick }: HeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 lg:px-6">
+    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-gray-900 bg-gradient-to-r from-gray-900 to-amber-950 px-4 lg:px-6">
       <div className="flex items-center gap-4">
         <Button
           variant="ghost"
           size="icon"
-          className="lg:hidden"
+          className="lg:hidden text-white hover:bg-gray-800"
           onClick={onMenuClick}
         >
           <Menu className="h-5 w-5" />
         </Button>
-        <h2 className="text-lg font-semibold text-gray-900">
-          ICSMIS Issues Tracking System
+      </div>
+
+      <div className="flex-1 flex justify-center">
+        <h2 className="text-lg font-semibold text-white">
+          Issues Tracking System
         </h2>
       </div>
 
@@ -43,22 +46,22 @@ export function Header({ onMenuClick }: HeaderProps) {
         <div className="relative">
           <button
             onClick={() => setShowDropdown(!showDropdown)}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-100 transition-colors"
+            className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-800 transition-colors"
           >
             {/* Avatar */}
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500 text-white font-semibold">
               {user ? getInitials(user.firstName, user.lastName) : 'U'}
             </div>
             
             {/* User Info */}
             <div className="hidden sm:block text-left">
-              <p className="text-sm font-medium text-gray-900">
+              <p className="text-sm font-medium text-white">
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-xs text-gray-500">{user?.role}</p>
+              <p className="text-xs text-amber-200">{user?.role}</p>
             </div>
             
-            <ChevronDown className="h-4 w-4 text-gray-500" />
+            <ChevronDown className="h-4 w-4 text-amber-200" />
           </button>
 
           {/* Dropdown Menu */}
