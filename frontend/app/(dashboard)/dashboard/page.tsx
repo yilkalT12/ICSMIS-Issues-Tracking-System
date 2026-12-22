@@ -67,11 +67,13 @@ export default function DashboardPage() {
     console.log('handleAssignIssue called', { selectedIssue, selectedOfficer });
     console.log('selectedOfficer value:', selectedOfficer);
     console.log('selectedOfficer type:', typeof selectedOfficer);
+    console.log('selectedIssue value:', selectedIssue);
+    console.log('selectedIssue type:', typeof selectedIssue);
     if (!selectedIssue || !selectedOfficer || selectedOfficer === 'none' || selectedOfficer === '') {
-      console.log('Missing or invalid data:', { selectedIssue: !!selectedIssue, selectedOfficer: !!selectedOfficer, selectedOfficerValue: selectedOfficer });
+      console.log('Missing or invalid data:', { selectedIssue: !!selectedIssue, selectedOfficer: !!selectedOfficer, selectedOfficerValue: selectedOfficer, selectedIssueValue: selectedIssue });
       toast({
         title: 'Error',
-        description: 'Please select a tracking officer',
+        description: 'Please select both an issue and a tracking officer',
         variant: 'destructive',
       });
       return;
@@ -222,7 +224,9 @@ export default function DashboardPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          console.log('Assign button clicked for issue:', issue.id);
                           setSelectedIssue(issue);
                           setIsAssignDialogOpen(true);
                         }}
